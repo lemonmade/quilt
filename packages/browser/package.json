@@ -1,5 +1,6 @@
 {
   "name": "@quilted/browser",
+  "description": "A small, framework-agnostic API for the HTML document — title, head tags, cookies and serialized data — with matching versions for the browser, the server and tests.",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

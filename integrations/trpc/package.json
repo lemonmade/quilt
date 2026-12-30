@@ -1,6 +1,6 @@
 {
   "name": "@quilted/trpc",
-  "description": "Helpers for using tRPC together with Quilt",
+  "description": "Call your tRPC router directly during server rendering, so Quilt apps render tRPC queries in-process instead of making HTTP requests to themselves.",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

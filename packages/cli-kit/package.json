@@ -1,6 +1,6 @@
 {
   "name": "@quilted/cli-kit",
-  "description": "Utilities for creating simple Node-based CLIs",
+  "description": "A small toolkit for writing Node CLIs: argument parsing, prompts, colors, template copying, and package manager detection in one import.",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

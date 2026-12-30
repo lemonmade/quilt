@@ -1,0 +1,34 @@
+{
+  "name": "@quilted/internal-docs-site",
+  "type": "module",
+  "version": "0.0.0",
+  "private": true,
+  "sideEffects": [
+    "*.css",
+    "app/browser.tsx"
+  ],
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "deploy": "vite build && wrangler deploy",
+    "type-check": "tsc --build --pretty",
+    "check": "node ./tools/check.ts"
+  },
+  "dependencies": {
+    "@quilted/quilt": "workspace:^",
+    "hono": "^4.13.0",
+    "preact": "^10.29.2",
+    "preact-render-to-string": "^6.7.0"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "^1.47.0",
+    "@preact/preset-vite": "^2.10.6",
+    "@quilted/typescript": "workspace:^",
+    "@types/node": "^24.13.0",
+    "marked": "^18.0.0",
+    "shiki": "^4.0.0",
+    "vite": "^8.1.5",
+    "wrangler": "^4.114.0"
+  }
+}

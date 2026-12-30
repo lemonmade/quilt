@@ -1,6 +1,6 @@
 {
   "name": "@quilted/signals",
-  "description": "Utilities for working with Preact signals.",
+  "description": "Preact’s fast, tiny core signals library, plus a few small helpers for values that might be signals and for turning a signal into an async iterator.",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

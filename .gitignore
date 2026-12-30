@@ -6,3 +6,5 @@ packages/*/bin/
 *.log
 tests/e2e/output/
 coverage
+sites/*/dist/
+.wrangler/

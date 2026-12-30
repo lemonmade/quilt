@@ -2,7 +2,7 @@
   "name": "@quilted/preact-email",
   "type": "module",
   "version": "0.1.11",
-  "description": "React-friendly APIs for rendering emails and their metadata",
+  "description": "Write emails as Preact components, then render them to HTML, plain text and metadata (subject, sender, recipients) with one small function call.",
   "repository": {
     "type": "git",
     "url": "https://github.com/lemonmade/quilt.git",

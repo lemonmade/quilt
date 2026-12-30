@@ -111,7 +111,7 @@ const {message} = await thread.imports.connect();
 import {ThreadBrowserWebSocket} from '@quilted/threads';
 
 const socket = new WebSocket('ws://localhost:8080');
-const thread = ThreadBrowserWebSocket.from(socket);
+const thread = new ThreadBrowserWebSocket(socket);
 ```
 
 `ThreadMessagePort` creates a thread from a [MessagePort](https://developer.mozilla.org/en-US/docs/Web/API/MessagePort):
@@ -121,7 +121,7 @@ const thread = ThreadBrowserWebSocket.from(socket);
 import {ThreadMessagePort} from '@quilted/threads';
 
 const {port1, port2} = new MessageChannel();
-const thread1 = ThreadMessagePort.from(port1);
+const thread1 = new ThreadMessagePort(port1);
 ```
 
 `ThreadBroadcastChannel` creates a thread from a [BroadcastChannel](https://developer.mozilla.org/en-US/docs/Web/API/BroadcastChannel):
@@ -131,10 +131,10 @@ const thread1 = ThreadMessagePort.from(port1);
 import {ThreadBroadcastChannel} from '@quilted/threads';
 
 const channel = new BroadcastChannel('my-channel');
-const thread = ThreadBroadcastChannel.from(channel);
+const thread = new ThreadBroadcastChannel(channel);
 ```
 
-`ThreadServiceWorker` creates a thread from a [ServiceWorker](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API), and `ThreadsFromServiceWorkerClients` creates a cache that can create threads from [ServiceWorkerClients](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerClient) (typically, a parent `Window`):
+`ThreadServiceWorker` creates a thread from a [ServiceWorker](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API), and `ThreadServiceWorkerClients` creates a cache that can create threads from [ServiceWorkerClients](https://developer.mozilla.org/en-US/docs/Web/API/ServiceWorkerClient) (typically, a parent `Window`):
 
 ```ts
 import {ThreadServiceWorker} from '@quilted/threads';
@@ -142,17 +142,17 @@ import {ThreadServiceWorker} from '@quilted/threads';
 await navigator.serviceWorker.register('/service-worker.js');
 
 if (navigator.serviceWorker.controller) {
-  const thread = ThreadServiceWorker.from(navigator.serviceWorker.controller);
+  const thread = new ThreadServiceWorker(navigator.serviceWorker.controller);
 }
 
 // Inside the service worker:
 
-import {ThreadsFromServiceWorkerClients} from '@quilted/threads';
+import {ThreadServiceWorkerClients} from '@quilted/threads';
 
-const clientThreads = new ThreadsFromServiceWorkerClients();
+const clientThreads = new ThreadServiceWorkerClients();
 
 self.addEventListener('activate', async (event) => {
-  const clients = await serviceWorker.clients.matchAll();
+  const clients = await self.clients.matchAll();
   const thread = clientThreads.from(clients[0]);
 });
 ```
@@ -404,7 +404,7 @@ Once you have explicitly `retain`ed a value, it will never be released until the
 Once you are no longer using the a `retain`-ed value, you must `release` it. Like `retain()`, this function will apply to all nested array elements and object properties.
 
 ```ts
-import {retain} from '@quilted/threads';
+import {release} from '@quilted/threads';
 
 const allUsers = new Set<User>();
 
@@ -431,7 +431,7 @@ const thread = ThreadWebWorker.from(worker);
 const abort = new AbortController();
 
 await thread.imports.calculateResult({
-  signal: ThreadSignal.serialize(abort.signal),
+  signal: ThreadAbortSignal.serialize(abort.signal),
 });
 ```
 
@@ -448,7 +448,7 @@ const thread = ThreadWebWorker.from(self, {
   exports: {calculateResult},
 });
 
-function calculateResult({
+async function calculateResult({
   signal: threadSignal,
 }: {
   signal: ThreadAbortSignalSerialization;
@@ -481,16 +481,16 @@ await thread.imports.calculateResult({
 import {
   retain,
   release,
-  ThreadFromWebWorker,
+  ThreadWebWorker,
   ThreadAbortSignal,
   type ThreadAbortSignalSerialization,
 } from '@quilted/threads';
 
-const thread = new ThreadFromWebWorker(self, {
+const thread = ThreadWebWorker.from(self, {
   exports: {calculateResult},
 });
 
-function calculateResult({
+async function calculateResult({
   signal: threadSignal,
 }: {
   signal: ThreadAbortSignalSerialization;
@@ -542,7 +542,7 @@ await thread.imports.calculateResult(
 On the receiving thread, use `new ThreadSignal()` (or, equivalently, `threadSignal()`) to turn the serialized version back into a "live" Preact signal, in the current thread’s JavaScript environment:
 
 ```ts
-import {signal} from '@preact/signals-core';
+import {computed} from '@preact/signals-core';
 import {ThreadWebWorker} from '@quilted/threads';
 import {
   ThreadSignal,
@@ -562,17 +562,15 @@ function calculateResult(serializedSignal: ThreadSignalSerialization<number>) {
 Like with `ThreadAbortSignal` documented above, if you are using `@quilted/threads`’ manual memory management approach, you must explicitly pass `retain` and `release` functions to `ThreadSignal.serialize()` and `new ThreadSignal()` functions:
 
 ```ts
-import {signal} from '@preact/signals-core';
-import {ThreadWebWorker} from '@quilted/threads';
+import {computed} from '@preact/signals-core';
+import {retain, release, ThreadWebWorker} from '@quilted/threads';
 import {
-  retain,
-  release,
   ThreadSignal,
   type ThreadSignalSerialization,
 } from '@quilted/threads/signals';
 
 const thread = ThreadWebWorker.from(self, {
-  expose: {calculateResult},
+  exports: {calculateResult},
 });
 
 function calculateResult(serializedSignal: ThreadSignalSerialization<number>) {

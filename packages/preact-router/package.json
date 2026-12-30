@@ -1,5 +1,6 @@
 {
   "name": "@quilted/preact-router",
+  "description": "A small, fast router for Preact, built on the standard URL object, with route data loading, preloading and server rendering support.",
   "type": "module",
   "version": "0.6.3",
   "repository": {

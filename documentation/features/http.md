@@ -1,105 +1,35 @@
-# Interacting with HTTP in Quilt apps
+# HTTP
+
+Read request details like cookies, and set status codes, headers, cookies, and redirects on the server-rendered response from your components.
 
 In web applications, it’s fairly common to need to interact with HTTP primitives:
 
-- You may want to set a custom HTTP status code on your HTML response, like a `404` code to represent a page where no resource was found.
-- You’ll often need to read from HTTP headers — especially the `Cookie` header, which gives you the cookies for this user — in order to authenticate or customize the application.
-- You may want to set additional HTTP headers on the HTML response, like a [`Content-Security-Policy` header](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) to control what sources the app can connect to, or a `Location` header to perform an [HTTP redirect](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/301).
+- You may want to set a custom HTTP status code on your HTML response, like a `404` code for a page where no resource was found.
+- You’ll often need to read from HTTP headers, especially the `Cookie` header, which gives you the cookies for this user, in order to authenticate or customize the application.
+- You may want to set additional HTTP headers on the HTML response, like a [`Content-Security-Policy` header](https://developer.mozilla.org/en-US/docs/Web/HTTP/CSP) to control what sources the app can connect to, or a `Location` header to perform an [HTTP redirect](https://developer.mozilla.org/en-US/docs/Web/HTTP/Redirections).
 
-Quilt strongly encourages [server rendering your application](./server-rendering.md), so we want to make sure you have access to all these features of HTTP. Because Quilt is a [component-focused framework](./TODO), though, we put a component-friendly spin on these concepts. You can read HTTP details using hooks, and you can write them with hooks or components. This guide covers the prerequisites and limitations of these features, and how to use them in your application.
+Quilt strongly encourages [server rendering your application](./server-rendering.md), so it gives you access to all these features of HTTP. Because Quilt is a [component-first framework](../priorities.md#component-first), it puts a component-friendly spin on these concepts: you read HTTP details with hooks, and you write them with hooks or components.
 
 ## Getting started
 
-This guide assumes you are using the [automatic server-side rendering](./server-rendering.md) provided by Quilt. This powerful feature creates a server runtime that will render your application and collect the “server side effects”, including using the HTTP utilities documented in this guide. If you are writing your own custom server-side rendering setup, or are using Quilt in a non-standard way, make sure you follow the guide on [`@quilted/react-http`](../../packages/react-http), which covers how the server-side rendering of HTTP details works under the hood.
+The APIs in this guide come from two entry points:
 
-## Performing HTTP redirects
+- `@quilted/quilt/server` exports the APIs that change the response, like `<ResponseStatus>` and `<ResponseHeader>`. They only do anything during server rendering. In browser builds, they are replaced with versions that do nothing, so they don’t add to your bundle size.
+- `@quilted/quilt/browser` exports the APIs that read request details, like `useCookie()`, which work during server rendering and in the browser.
 
-> **Note:** In general, we recommend implementing redirects somewhere earlier in the network stack, before your application is rendered at all. While Quilt has good support for redirects, rendering your application is a slow way to discover a redirect. We only recommend using the features described below when the redirects are tied to the data you fetch for the rest of your application.
+These APIs need the server rendering setup described in the [server rendering guide](./server-rendering.md): during server rendering, `renderAppToHTMLResponse()` provides the request to your components, and applies the status code, headers, and cookies they set to the response it returns. In the browser, `useCookie()` and `useCookies()` need the browser context that `hydrate()` and `BrowserApp` from `@quilted/quilt/browser` provide (see the [browser entry](../projects/apps/browser.md#browser-entrypoint)).
 
-If you want to perform a redirect from one route in your application to another, return the `Redirect` component:
-
-```tsx
-import {Redirect} from '@quilted/quilt';
-
-function MyComponent({shouldRedirect = false} = {}) {
-  if (shouldRedirect) {
-    return <Redirect to="/" />;
-  }
-
-  return <Ui />;
-}
-```
-
-When you perform a redirect, Quilt will bail out of its server rendering process, set a `302` status code, and set the `Location` header to the URL resolved from the `to` prop. When a `Redirect` is rendered on the client, it will perform a navigation with the router, replacing the current page in the history stack.
-
-The `to` prop on `Redirect` works the same way as the [`Link` component](./routing.md). It can be an absolute path, which will be relative to the root of your app; a relative path (without a leading `/`), which will be relative to the current URL; a `URL` object; an object with optional `path`, `search`, and `hash` keys; or a function that takes the current URL, and returns any of the above.
-
-All of these redirects in the next example would go to `/redirected`:
-
-```tsx
-import {useRoutes, Redirect} from '@quilted/quilt';
-
-export function App() {
-  return useRoutes([
-    {
-      match: '/',
-      render: ({url}) => {
-        return (
-          <Redirect to="/redirected" />
-          // <Redirect to="redirected" />
-          // <Redirect to={new URL('redirected', url)} />
-          // <Redirect to={{path: '/redirected'}} />
-          // <Redirect to={(currentUrl) => new URL('/redirected', currentUrl)} />
-        );
-      },
-    },
-    {match: 'redirected', render: () => <div>Redirected!</div>},
-  ]);
-}
-```
-
-As a convenience, if you are just redirecting one route to another, you can use the route’s `redirect` key instead of rendering a `Redirect` component:
-
-```tsx
-import {useRoutes, Redirect} from '@quilted/quilt';
-
-export function App() {
-  return useRoutes([
-    {
-      match: '/',
-      redirect: '/redirected',
-      // or redirect: 'redirected',
-      // or redirect: new URL('redirected', url),
-      // or redirect: {path: '/redirected'},
-      // or redirect: (currentUrl) => new URL('/redirected', currentUrl),
-    },
-    {match: 'redirected', render: () => <div>Redirected!</div>},
-  ]);
-}
-```
-
-When you render a `Redirect` component, you can choose a status code other than the default `302` by passing a `statusCode` prop:
-
-```tsx
-import {Redirect} from '@quilted/quilt';
-
-function MyComponent({shouldRedirect = false} = {}) {
-  if (shouldRedirect) {
-    return <Redirect to="/" statusCode={301} />;
-  }
-
-  return <Ui />;
-}
-```
+> [!TIP]
+> Headers that apply to every page, like a content security policy, are easiest to set in your server entry, with the `headers` option of `renderAppToHTMLResponse()`. See [rendering options](./server-rendering.md#rendering-options). The components in this guide are best for headers that depend on what your app renders.
 
 ## Setting a status code on the response
 
 You can set the status code on the response using the `useResponseStatus` hook, or the `ResponseStatus` component:
 
 ```tsx
-import {useResponseStatus, ResponseStatus} from '@quilted/quilt/http';
+import {useResponseStatus, ResponseStatus} from '@quilted/quilt/server';
 
-export function NotFoundUi() {
+export function NotFoundPage() {
   useResponseStatus(404);
 
   // or...
@@ -108,43 +38,95 @@ export function NotFoundUi() {
 }
 ```
 
-Because setting a `404` status code is fairly common, there is a dedicated `NotFound` component that is equivalent to the example above:
+If several components set a status code, Quilt uses the highest one. For example, a `500` set by an error boundary wins over a `404` set by a page.
+
+Because setting a `404` status code is fairly common, there is a dedicated `NotFound` component that is equivalent to the example above. The app templates render it for any URL that doesn’t match one of their routes:
 
 ```tsx
-import {NotFound} from '@quilted/quilt/http';
+import {NotFound} from '@quilted/quilt/server';
 
-export function NotFoundUi() {
-  return <NotFound />;
+export function NotFoundPage() {
+  return (
+    <>
+      <NotFound />
+      <p>We couldn’t find that page.</p>
+    </>
+  );
 }
 ```
 
-## Reading cookies
+## Performing HTTP redirects
 
-You can read cookies using the `useCookie` hook:
+> [!NOTE]
+> In general, we recommend implementing redirects somewhere earlier in the network stack, before your application is rendered at all, like in a route of your Hono server. While Quilt supports redirects during rendering, rendering your application is a slow way to discover a redirect. We only recommend the features described below when the redirect depends on the data you fetch for the rest of your application.
+
+To redirect from a route in your app to another URL, render the `Redirect` component from `@quilted/quilt/navigation`:
 
 ```tsx
-import {useCookie, Redirect} from '@quilted/quilt';
-import type {PropsWithChildren} from '@quilted/quilt';
+import {Redirect} from '@quilted/quilt/navigation';
 
-export function GuardWithAuth({children}: PropsWithChildren) {
+export function LegacyProducts() {
+  return <Redirect to="/products" />;
+}
+```
+
+When `Redirect` renders on the server, Quilt stops rendering, and responds with a `302` status code and a `Location` header pointing at the resolved `to` URL. The `to` prop accepts the same values as the [`Link` component](./routing.md#navigating-between-routes). If you’re redirecting a whole route, you can also use the route’s [`redirect` option](./routing.md#redirecting-from-one-route-to-another).
+
+To redirect with a different status code, like a permanent `301` redirect, use the `useResponseRedirect` hook from `@quilted/quilt/server`:
+
+```tsx
+import {useResponseRedirect} from '@quilted/quilt/server';
+
+export function MovedPermanently() {
+  useResponseRedirect('/new-location', 301);
+  return null;
+}
+```
+
+> [!WARNING]
+> Both of these redirects only work during server rendering. `Redirect` works by throwing a `Response` object, which `renderAppToHTMLResponse()` catches and returns. Nothing catches it in the browser, so don’t render `Redirect` for a page your users can reach with a client-side navigation. To redirect in the browser, call [`navigate()`](./routing.md#navigating-programmatically) with `{replace: true}` instead. `useResponseRedirect` does nothing in the browser.
+
+## Reading cookies and other request headers
+
+You can read a cookie with the `useCookie` hook:
+
+```tsx
+import type {RenderableProps} from 'preact';
+import {useCookie} from '@quilted/quilt/browser';
+
+export function GuardWithAuth({children}: RenderableProps<{}>) {
   const authCookie = useCookie('Auth');
 
   if (authCookie == null) {
-    return <Redirect to="/login" />;
+    return <p>Please log in.</p>;
   }
 
   return <>{children}</>;
 }
 ```
 
-On the server, these cookies are parsed from the `Cookie` request header. On the client, these cookies are parsed from `document.cookie`.
+On the server, cookies are parsed from the `Cookie` request header. In the browser, they are parsed from `document.cookie`.
+
+To read other details of the request, like its URL or headers, use the `useBrowserRequest` hook. It returns a standard [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) object. During server rendering, it’s the request your server received. In the browser, it’s a `Request` for the current page’s URL, without the original request’s headers.
+
+```tsx
+import {useBrowserRequest} from '@quilted/quilt/browser';
+
+export function UserAgent() {
+  const request = useBrowserRequest();
+  return <p>Your browser: {request.headers.get('User-Agent') ?? 'unknown'}</p>;
+}
+```
+
+> [!TIP]
+> Because the browser doesn’t have access to the original request headers, a component that renders content from a header will render something different during hydration. If you need a header value in the browser, read it on the server and [serialize it](./html.md#serializing-data-from-the-server-to-the-browser).
 
 ## Setting cookies and other response headers
 
-You can set an HTTP cookie by using the `useResponseCookie` hook or `ResponseCookie` component. Both accept the cookie name, value, and [other cookie options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies).
+You can set a cookie on the response with the `useResponseCookie` hook or the `ResponseCookie` component. Both accept the cookie name, value, and [other cookie options](https://developer.mozilla.org/en-US/docs/Web/HTTP/Cookies), like `path`, `domain`, `maxAge`, `expires`, `secure`, `httpOnly`, and `sameSite`:
 
 ```tsx
-import {useResponseCookie, ResponseCookie} from '@quilted/quilt/http';
+import {useResponseCookie, ResponseCookie} from '@quilted/quilt/server';
 
 export function StoreCurrentUser({user}: {user: string}) {
   useResponseCookie('user', user, {path: '/profile'});
@@ -155,33 +137,42 @@ export function StoreCurrentUser({user}: {user: string}) {
 }
 ```
 
-Similarly, if you want to set other response headers, you can use the `ResponseHeader` component or `useResponseHeader` hook:
+To delete a cookie, use the `useDeleteResponseCookie` hook, or pass `delete` to `ResponseCookie`:
 
 ```tsx
-import {useResponseHeader, ResponseHeader} from '@quilted/quilt/http';
+import {useDeleteResponseCookie, ResponseCookie} from '@quilted/quilt/server';
 
-export function Http() {
-  // FLoC off, Google.
-  // @see https://www.eff.org/deeplinks/2021/03/googles-floc-terrible-idea
-
-  useResponseHeader('Permissions-Policy', 'interest-cohort=()');
+export function ClearCurrentUser() {
+  useDeleteResponseCookie('user', {path: '/profile'});
 
   // or...
 
-  return (
-    <ResponseHeader name="Permissions-Policy" value="interest-cohort=()" />
-  );
+  return <ResponseCookie name="user" delete path="/profile" />;
 }
 ```
 
-This library also provides dedicated components and hooks for a few common HTTP headers:
+To set other response headers, use the `ResponseHeader` component or the `useResponseHeader` hook:
+
+```tsx
+import {useResponseHeader, ResponseHeader} from '@quilted/quilt/server';
+
+export function Headers() {
+  useResponseHeader('X-Frame-Options', 'DENY');
+
+  // or...
+
+  return <ResponseHeader name="X-Frame-Options" value="DENY" />;
+}
+```
+
+Quilt also provides dedicated components and hooks for a few common HTTP headers:
 
 - [`Cache-Control`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control) with `useCacheControl` or `<CacheControl />`
-- [`Content-Security-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy) with `useContentSecurityPolicy` or `<ContentSecurityPolicy />`
+- [`Content-Security-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Content-Security-Policy) with `useContentSecurityPolicy` or `<ContentSecurityPolicy />` (pass `reportOnly` to set `Content-Security-Policy-Report-Only` instead)
 - [`Cross-Origin-Embedder-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Embedder-Policy) with `useCrossOriginEmbedderPolicy` or `<CrossOriginEmbedderPolicy />`
 - [`Cross-Origin-Opener-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Opener-Policy) with `useCrossOriginOpenerPolicy` or `<CrossOriginOpenerPolicy />`
 - [`Cross-Origin-Resource-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cross-Origin-Resource-Policy) with `useCrossOriginResourcePolicy` or `<CrossOriginResourcePolicy />`
-- [`Permissions-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Feature-Policy) with `usePermissionsPolicy` or `<PermissionsPolicy />`
+- [`Permissions-Policy`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Permissions-Policy) with `usePermissionsPolicy` or `<PermissionsPolicy />`
 - [`Strict-Transport-Security`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Strict-Transport-Security) with `useStrictTransportSecurity` or `<StrictTransportSecurity />`
 
 ```tsx
@@ -200,9 +191,9 @@ import {
   CrossOriginResourcePolicy,
   PermissionsPolicy,
   StrictTransportSecurity,
-} from '@quilted/quilt/http';
+} from '@quilted/quilt/server';
 
-export function Http() {
+export function Headers() {
   useCacheControl({maxAge: 60, revalidate: true});
   useContentSecurityPolicy({
     defaultSources: ["'self'"],
@@ -212,7 +203,7 @@ export function Http() {
   useCrossOriginEmbedderPolicy('require-corp');
   useCrossOriginOpenerPolicy('same-origin');
   useCrossOriginResourcePolicy('same-origin');
-  usePermissionsPolicy({interestCohort: false, geolocation: false});
+  usePermissionsPolicy({camera: false, geolocation: false});
   useStrictTransportSecurity();
 
   // or...
@@ -228,32 +219,43 @@ export function Http() {
       <CrossOriginEmbedderPolicy value="require-corp" />
       <CrossOriginOpenerPolicy value="same-origin" />
       <CrossOriginResourcePolicy value="same-origin" />
-      <PermissionsPolicy interestCohort={false} geolocation={false} />
+      <PermissionsPolicy camera={false} geolocation={false} />
       <StrictTransportSecurity />
     </>
   );
 }
 ```
 
-When using Quilt’s builds, all header-related components and hooks are entirely removed from the client-side bundle, because they do nothing there.
+Each of these also accepts the raw header value as a string, like `useCacheControl('no-store')` or `<CacheControl value="no-store" />`.
 
-If you want to set cookies imperatively on the client-side, you can use the `useCookies` hook to get a reference to the cookie store in the browser, and use its `set` method to update the cookie on the client.
+The same option objects work outside of components, too. `@quilted/quilt/server` exports `CacheControlHeader`, `ContentSecurityPolicyHeader`, `PermissionsPolicyHeader`, and `StrictTransportSecurityHeader` classes, whose `stringify()` methods turn options into header values. The app templates use them to set default headers in `server.tsx`.
+
+## Setting cookies in the browser
+
+If you want to set cookies imperatively in the browser, use the `useCookies` hook to get the cookie store, and call its `set()` or `delete()` methods. Components that read the cookie with `useCookie()` update automatically:
 
 ```tsx
-import {useCookies} from '@quilted/quilt';
+import {useCookie, useCookies} from '@quilted/quilt/browser';
 
 export function SwitchUser({users}: {users: string[]}) {
   const cookies = useCookies();
+  const currentUser = useCookie('user');
 
   return (
-    <SelectButton
-      options={users}
-      onSelect={(user) => {
-        cookies.set('user', user, {path: '/profile'});
+    <select
+      value={currentUser}
+      onChange={(event) => {
+        cookies.set('user', event.currentTarget.value, {path: '/'});
       }}
     >
-      Change user
-    </SelectButton>
+      {users.map((user) => (
+        <option key={user} value={user}>
+          {user}
+        </option>
+      ))}
+    </select>
   );
 }
 ```
+
+During server rendering, `useCookies()` returns a store that reads cookies from the request. Calling its `set()` method there adds a `Set-Cookie` header to the response, but setting response cookies with `useResponseCookie` or `ResponseCookie` makes that intent clearer.

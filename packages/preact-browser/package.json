@@ -1,5 +1,6 @@
 {
   "name": "@quilted/preact-browser",
+  "description": "Small Preact components and hooks for the HTML document: titles, meta tags, favicons, cookies and serialized data, plus server rendering to a full HTML response.",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

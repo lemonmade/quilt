@@ -4,3 +4,5 @@ node_modules/
 packages/*/bin/
 tests/e2e/output/
 pnpm-lock.yaml
+sites/*/dist/
+.wrangler/

@@ -1,50 +1,95 @@
-# Using [Core Web Vitals](https://web.dev/vitals/)
+# Core Web Vitals
 
-Core Web Vitals are a set of metrics that measure the experience of using your application. In contrast with Quilt’s [built-in performance tracking features](../features/performance.md#navigation), Core Web Vitals primarily measure experience of your app’s initial page load. These two sources of metrics are complementary, and many apps will benefit from tracking both.
+Measure real-user [Core Web Vitals](https://web.dev/articles/vitals) (LCP, INP, and CLS) in a Quilt app with Google's [`web-vitals`](https://github.com/GoogleChrome/web-vitals) library, and report them to your own server or analytics service.
 
-Google provides the [`web-vitals`](https://github.com/GoogleChrome/web-vitals) package for tracking Core Web Vitals on your app’s front-end. This guide will show how to use this package in a Quilt application. If you don’t already have an app, the easiest way to get started is to follow the [app creation guide](../getting-started.md#creating-an-app). Once you have an app, you’ll need to install the `web-vitals` package:
+Core Web Vitals measure how your app feels to real users. **Largest Contentful Paint** (LCP) covers loading, **Interaction to Next Paint** (INP) covers responsiveness, and **Cumulative Layout Shift** (CLS) covers visual stability. They mostly describe the initial page load, which makes them a good complement to Quilt's own [performance tracking](../features/performance.md) of client-side navigations.
+
+## Install
 
 ```bash
-# npm
-npm install --save-dev web-vitals
-# pnpm
-pnpm install --save-dev web-vitals
-# yarn
-yarn add --dev web-vitals
+pnpm add web-vitals
 ```
 
-Each template app comes with an `Observability` component. This component is located in `foundation/observability/Observability.tsx`. The default templates come with a bit of reporting about [navigation timing](../features/performance.md#navigation), but this is a fine place to also add our Core Web Vitals reporting.
+## Report metrics from the browser entry
 
-Find your metrics `Metrics` component, and add the Core Web Vitals listeners for the metrics you want to track in a `useEffect` hook:
+Web Vitals only exist in the browser, so the simplest place to collect them is your app's browser entry. In Quilt's templates that's `browser.tsx`, which never runs during server rendering:
 
-```tsx
-import type {RenderableProps} from 'preact/hooks';
-import {useEffect} from 'preact/hooks';
-import {onLCP, onFID, onCLS, type Metric} from 'web-vitals';
+```tsx title="browser.tsx"
+import './browser.css';
 
-import {usePerformanceNavigationEvent} from '@quilted/quilt/navigation';
+import {onCLS, onINP, onLCP, onFCP, onTTFB, type Metric} from 'web-vitals';
+import {BrowserApp} from '@quilted/quilt/browser';
 
-export function Observability({children}: RenderableProps<{}>) {
-  useEffect(() => {
-    onLCP(handleMetric);
-    onFID(handleMetric);
-    onCLS(handleMetric);
+import {BrowserAppContext} from '~/context/browser.ts';
+import {App} from './App.tsx';
 
-    function handleMetric(metric: Metric) {
-      // Send the metric to your analytics service
-      console.log('Core Web Vital:');
-      console.log(metric);
-    }
-  }, []);
+const context = new BrowserAppContext();
+const app = new BrowserApp(<App context={context} />, {context});
 
-  // Existing code for tracking navigation timing. Leave it as-is, so that we record
-  // both Core Web Vitals and timing for all client-side navigations.
-  usePerformanceNavigationEvent(() => {
-    /* ... */
+await app.hydrate();
+
+// Start measuring once the app is interactive.
+onLCP(reportMetric);
+onINP(reportMetric);
+onCLS(reportMetric);
+onFCP(reportMetric);
+onTTFB(reportMetric);
+
+function reportMetric(metric: Metric) {
+  const body = JSON.stringify({
+    name: metric.name,
+    value: metric.value,
+    rating: metric.rating,
+    id: metric.id,
+    page: location.pathname,
   });
 
-  return <>{children}</>;
+  // `sendBeacon()` survives the page being closed. Fall back to `fetch()` with `keepalive`.
+  if (!navigator.sendBeacon?.('/api/vitals', body)) {
+    fetch('/api/vitals', {body, method: 'POST', keepalive: true});
+  }
 }
 ```
 
-The [`web-vitals` README](https://github.com/GoogleChrome/web-vitals/tree/main#usage) has specific examples of handling these metrics, including how to send them to popular analytics services. Any instructions for using the `web-vitals` package will work with this integration, though you will need to adapt any examples that use browser APIs (such as `navigator.sendBeacon()`) to run as part of the `useEffect()` hook where we start listening for metrics.
+Each callback can fire more than once, or only when the page is hidden. CLS and INP, for example, report their final values when the user leaves the page. Report each value as it arrives, and deduplicate on your server by `metric.id`.
+
+## Collect metrics on your server
+
+Add an endpoint to your app's [Hono server](./hono.md), before the catch-all route that renders your app:
+
+```tsx title="server.tsx"
+app.post('/api/vitals', async (c) => {
+  const metric = await c.req.json();
+
+  // Forward to your analytics or observability tool of choice.
+  console.log('[web-vitals]', metric);
+
+  return c.body(null, 204);
+});
+```
+
+`navigator.sendBeacon()` sends its body with a `text/plain` content type, so `c.req.json()` (which parses the body as JSON no matter what the header says) is a better fit than a middleware that checks `Content-Type`.
+
+## Sending metrics to a third-party service
+
+If you'd rather send metrics straight to an analytics provider from the browser, update the `Content-Security-Policy` in your template's `server.tsx`. It only allows connections to your own origin by default. Add the provider's origin to `connectSources`:
+
+```tsx title="server.tsx"
+'Content-Security-Policy': ContentSecurityPolicyHeader.stringify({
+  defaultSources: ["'self'"],
+  connectSources: ["'self'", 'https://analytics.example.com'],
+  // ...the rest of the template's directives
+}),
+```
+
+## Gotchas
+
+- **Don't measure during server rendering.** `web-vitals` relies on browser performance APIs. If you measure from inside a component instead of the browser entry, start it in a `useEffect()` so it never runs on the server.
+- **Measure production builds.** Development builds are unminified and served by Vite, so their numbers don't reflect what users experience. Run `pnpm build` and test the production server.
+- **FID is gone.** First Input Delay was replaced by INP as a Core Web Vital, and recent versions of `web-vitals` removed `onFID()`. Use `onINP()` instead.
+
+## Next steps
+
+- Track client-side navigation timing with Quilt's [performance utilities](../features/performance.md).
+- Learn about [async components](../features/async.md) and route preloading to improve LCP.
+- Read web.dev's guides to optimizing [LCP](https://web.dev/articles/optimize-lcp), [INP](https://web.dev/articles/optimize-inp), and [CLS](https://web.dev/articles/optimize-cls).

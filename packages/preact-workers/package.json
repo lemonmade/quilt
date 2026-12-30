@@ -1,5 +1,6 @@
 {
   "name": "@quilted/preact-workers",
+  "description": "Create web workers from Preact apps with a single function call, and call their functions like async methods, keeping heavy work off the main thread.",
   "type": "module",
   "version": "0.2.3",
   "license": "MIT",

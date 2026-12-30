@@ -1,0 +1,419 @@
+/* Rendered Markdown. */
+
+.Prose {
+  max-width: var(--prose-width);
+  color: var(--text);
+  font-size: 1.035rem;
+}
+
+.Prose > * + * {
+  margin-top: 1.1em;
+}
+
+/* A section that opens the content needs no seam or gap above it. */
+.Prose > h2:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  background-image: none;
+}
+
+/* The opening paragraph of a doc page is its summary. */
+.Doc > .Prose > p:first-child {
+  color: var(--text-soft);
+  font-size: 1.14em;
+  line-height: 1.6;
+}
+
+.Prose h2,
+.Prose h3,
+.Prose h4 {
+  position: relative;
+  scroll-margin-top: calc(var(--header-height) + 24px);
+}
+
+.Prose h2 {
+  margin-top: 1.9em;
+  padding-top: 1em;
+  font-size: 1.7rem;
+  /* A dashed seam above each section. */
+  background-image: linear-gradient(
+    90deg,
+    var(--border-strong) 0 8px,
+    transparent 8px 14px
+  );
+  background-size: 14px 1.5px;
+  background-repeat: repeat-x;
+  background-position: top left;
+}
+
+.Prose h3 {
+  margin-top: 2em;
+  font-size: 1.28rem;
+}
+
+.Prose h4 {
+  margin-top: 1.8em;
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+
+.Prose h2 + *,
+.Prose h3 + *,
+.Prose h4 + * {
+  margin-top: 0.7em;
+}
+
+.Heading-anchor {
+  position: absolute;
+  left: -1.1em;
+  width: 1em;
+  color: var(--text-faint);
+  text-decoration: none;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.Heading-anchor::before {
+  content: '#';
+}
+
+.Prose h2 .Heading-anchor {
+  top: 1.05em;
+}
+
+.Prose :is(h2, h3, h4):hover .Heading-anchor {
+  opacity: 1;
+}
+
+.Prose a {
+  color: var(--link);
+  font-weight: 600;
+  text-decoration-color: color-mix(in srgb, var(--link) 35%, transparent);
+  text-decoration-thickness: 1.5px;
+}
+
+.Prose a:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+
+.Prose a[target='_blank']::after {
+  content: '↗';
+  display: inline-block;
+  margin-left: 0.12em;
+  font-size: 0.75em;
+  font-weight: 700;
+  opacity: 0.6;
+  text-decoration: none;
+}
+
+.Prose strong {
+  font-weight: 800;
+}
+
+.Prose ul,
+.Prose ol {
+  padding-left: 1.4em;
+}
+
+.Prose li + li {
+  margin-top: 0.35em;
+}
+
+.Prose li > ul,
+.Prose li > ol {
+  margin-top: 0.35em;
+}
+
+.Prose ul > li::marker {
+  color: var(--accent);
+  content: '✦  ';
+  font-size: 0.75em;
+}
+
+.Prose ol > li::marker {
+  color: var(--accent);
+  font-weight: 800;
+}
+
+.Prose hr {
+  height: 0;
+  margin: 2.5em 0;
+  border: 0;
+  border-top: 2px dashed var(--border);
+}
+
+.Prose :not(pre) > code {
+  padding: 0.12em 0.4em;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-size: 0.86em;
+  overflow-wrap: anywhere;
+}
+
+.Prose a code {
+  /* Code inside a link reads as part of the link, not a separate chip. */
+  border-color: transparent;
+  background: color-mix(in srgb, var(--link) 9%, transparent);
+  color: inherit;
+}
+
+/* A link that is only a code chip (commit hashes, package names) needs no
+   external-link arrow crowding it. */
+.Prose a[target='_blank']:has(> code:only-child)::after {
+  content: none;
+}
+
+.Prose blockquote {
+  margin-left: 0;
+  margin-right: 0;
+  padding: 0.2em 0 0.2em 1.1em;
+  border-left: 3px solid var(--fabric-lavender);
+  color: var(--text-soft);
+}
+
+.Prose img {
+  border-radius: var(--radius);
+}
+
+/* #region Code blocks */
+
+.CodeBlock {
+  position: relative;
+  margin-left: 0;
+  margin-right: 0;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--code-background);
+  overflow: hidden;
+}
+
+.CodeBlock-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-bottom: 1.5px dashed var(--border);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.CodeBlock-title::before {
+  content: '';
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  background: linear-gradient(
+    135deg,
+    var(--fabric-rose) 50%,
+    var(--fabric-lavender) 50%
+  );
+}
+
+.CodeBlock pre {
+  margin: 0;
+  padding: 16px 18px;
+  overflow-x: auto;
+  font-size: 0.85rem;
+  line-height: 1.7;
+  tab-size: 2;
+  scrollbar-width: thin;
+}
+
+.CodeBlock pre code {
+  font-size: inherit;
+}
+
+.shiki,
+.shiki span {
+  color: var(--shiki-light);
+}
+
+.shiki {
+  background-color: transparent !important;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .shiki,
+  :root:not([data-theme='light']) .shiki span {
+    color: var(--shiki-dark);
+  }
+}
+
+:root[data-theme='dark'] .shiki,
+:root[data-theme='dark'] .shiki span {
+  color: var(--shiki-dark);
+}
+
+.CodeBlock-copy {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-soft);
+  font-size: 0.74rem;
+  font-weight: 700;
+  opacity: 0;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+
+.CodeBlock:not(:has(.CodeBlock-title)) .CodeBlock-copy {
+  top: 10px;
+}
+
+.CodeBlock:hover .CodeBlock-copy,
+.CodeBlock-copy:focus-visible,
+.CodeBlock-copy[data-copied] {
+  opacity: 1;
+}
+
+.CodeBlock-copy[data-copied] {
+  background: var(--stable-soft);
+  color: var(--stable);
+}
+
+@media (hover: none) {
+  .CodeBlock-copy {
+    opacity: 1;
+  }
+}
+
+/* #endregion */
+
+/* #region Callouts */
+
+.Callout {
+  --callout-color: var(--fabric-sky);
+  --callout-text: var(--compat);
+  position: relative;
+  margin-left: 0;
+  margin-right: 0;
+  padding: 14px 18px 14px 20px;
+  border: 1.5px dashed
+    color-mix(in srgb, var(--callout-color) 80%, var(--text) 10%);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--callout-color) 22%, var(--surface));
+}
+
+.Callout > * + * {
+  margin-top: 0.6em;
+}
+
+.Callout-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--callout-text);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.Callout-title::before {
+  content: '';
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: linear-gradient(
+    135deg,
+    var(--callout-color) 50%,
+    color-mix(in srgb, var(--callout-color) 60%, white) 50%
+  );
+  box-shadow: 0 0 0 1.5px
+    color-mix(in srgb, var(--callout-color) 70%, var(--text) 20%);
+}
+
+.Callout[data-kind='tip'] {
+  --callout-color: var(--fabric-mint);
+  --callout-text: var(--stable);
+}
+
+.Callout[data-kind='important'] {
+  --callout-color: var(--fabric-lavender);
+  --callout-text: var(--link);
+}
+
+.Callout[data-kind='warning'],
+.Callout[data-kind='caution'] {
+  --callout-color: var(--fabric-butter);
+  --callout-text: var(--pre);
+}
+
+.Callout[data-kind='caution'] {
+  --callout-color: var(--fabric-rose);
+  --callout-text: var(--accent-strong);
+}
+
+/* #endregion */
+
+/* #region Tables */
+
+.Table {
+  overflow-x: auto;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.Table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.Table th,
+.Table td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.Table th {
+  background: var(--surface-sunken);
+  font-weight: 800;
+}
+
+.Table tr:last-child td {
+  border-bottom: 0;
+}
+
+.Table tbody tr:nth-child(even) td {
+  background: color-mix(in srgb, var(--surface-sunken) 45%, transparent);
+}
+
+/* #endregion */
+
+.Prose--compact {
+  font-size: 0.95rem;
+}
+
+.Prose--compact > * + * {
+  margin-top: 0.7em;
+}
+
+.Prose--compact h4 {
+  margin-top: 1em;
+  color: var(--text-soft);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.Prose--compact h4:first-child {
+  margin-top: 0;
+}
+
+.Prose--compact .Heading-anchor {
+  display: none;
+}
