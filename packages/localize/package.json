@@ -2,7 +2,7 @@
   "name": "@quilted/localize",
   "description": "Fast, small localization helpers built on the Intl APIs: cached number, currency and date formatting, plus translations with placeholders and plurals.",
   "type": "module",
-  "version": "0.2.5",
+  "version": "0.2.6",
   "license": "MIT",
   "engines": {
     "node": ">=14.0.0"

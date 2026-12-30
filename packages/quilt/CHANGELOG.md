@@ -1,5 +1,33 @@
 # @quilted/quilt
 
+## 0.10.6
+
+### Patch Changes
+
+- [#1004](https://github.com/lemonmade/quilt/pull/1004) [`c2331ae`](https://github.com/lemonmade/quilt/commit/c2331aef2022b385c21022fddb5cb053d013ac7a) Thanks [@lemonmade](https://github.com/lemonmade)! - Add a full README to every package that was missing one (or had only a title), and fix stale READMEs that described APIs which no longer exist: the `@quilted/threads` examples, `@quilted/graphql-tools` (now covering the `quilt-graphql-typescript` CLI, `graphql.config.ts`, and the Rollup plugin), and `@quilted/cloudflare` (no more Craft or `@quilted/request-router`). Each package’s `package.json` `description` now matches the first paragraph of its README. No code changes.
+
+  <!-- no-docs: this change is the documentation -->
+
+- Updated dependencies [[`c2331ae`](https://github.com/lemonmade/quilt/commit/c2331aef2022b385c21022fddb5cb053d013ac7a)]:
+  - @quilted/assets@0.1.12
+  - @quilted/async@0.4.24
+  - @quilted/hono@0.2.3
+  - @quilted/preact-async@0.1.27
+  - @quilted/preact-browser@0.3.1
+  - @quilted/preact-context@0.1.7
+  - @quilted/preact-graphql@0.2.3
+  - @quilted/preact-localize@0.4.10
+  - @quilted/preact-performance@0.1.5
+  - @quilted/preact-router@0.6.4
+  - @quilted/preact-signals@0.1.8
+  - @quilted/preact-testing@0.1.11
+  - @quilted/preact-workers@0.2.4
+  - @quilted/react@19.0.2
+  - @quilted/react-dom@19.0.4
+  - @quilted/signals@0.2.6
+  - @quilted/threads@4.1.1
+  - @quilted/graphql@3.5.1
+
 ## 0.10.5
 
 ### Patch Changes
