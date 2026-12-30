@@ -1,130 +1,49 @@
-# Using [htmx](https://htmx.org)
+# htmx
 
-htmx lets you write complex interactions as part of your HTML content, without needing to hand-write any JavaScript. When using htmx, you just write a backend that responds with HTML, and htmx takes care of applying client-side updates.
+Build [htmx](https://htmx.org) apps with Quilt: render HTML on the server with Preact and Hono, ship htmx as your only browser JavaScript, and use `@quilted/htmx` to read and write htmx's request and response headers.
 
-If you’re using htmx, you won’t use Preact’s client-side capabilities in your code. However, you can still use Quilt’s [server-side rendering](../features/server-rendering.md) and [request routing](../features/request-routing.md) features to write a backend that responds to htmx’s AJAX requests. Quilt also provides a `@quilted/htmx` package with some handy utilities for writing htmx servers with JavaScript.
+htmx lets you build interactive pages by adding attributes like `hx-post` and `hx-swap` to your HTML. When a user clicks, htmx sends a request and swaps the HTML your server returns into the page. When you combine it with Quilt, Preact acts purely as a server-side templating language. Your components render to HTML on the server and never hydrate in the browser.
 
-To follow this guide, you’ll need a Quilt app with a [custom server](../projects/apps/server.md) and a [custom browser entry](../projects/apps/browser.md).
-
-1. [Install htmx in your project](#install-htmx-in-your-project)
-2. [Update your browser entry](#update-your-browser-entry)
-3. [Update your server](#update-your-server)
-4. [Using HTMX request and response helpers](#using-htmx-request-and-response-helpers)
-
-## Install htmx in your project
-
-Install the `htmx.org` package in your project. If you want to use the custom server utility functions discussed in this guide, you’ll need to install the `@quilted/htmx` package as well.
+## Install
 
 ```bash
-pnpm install --save-dev htmx.org @quilted/htmx
+pnpm add --save-dev htmx.org @quilted/htmx
 ```
 
-## Update your browser entry
+`@quilted/htmx` is optional. It provides small helpers for htmx's [request headers](https://htmx.org/docs/#request-headers) and [response headers](https://htmx.org/docs/#response-headers), and you can skip it if you don't need them.
 
-Quilt’s default browser entrypoint will hydrate your Preact application, so that it becomes interactive on the client. When using htmx, none of this is needed — you just need to load the htmx library and define it globally on the page.
+This guide assumes a Quilt app with its own `server.tsx` and `browser.tsx` files. Any app created with `pnpm create @quilted app` has both.
 
-Replace the contents of your browser entry with the following code:
+## Replace the browser entry
 
-```ts
+Quilt's default browser entry hydrates your Preact app. With htmx there's nothing to hydrate, so replace `browser.tsx` with code that loads htmx:
+
+```ts title="browser.tsx"
 import htmx from 'htmx.org';
 
 Object.assign(window, {htmx});
 
-// Your assets are loaded with the `async` attribute by default. This bit of code
-// ensures that htmx is loaded on your page, even if the browser loads this script
-// after the initial HTML is parsed.
+// Quilt loads your browser script asynchronously, so it may run after the
+// initial HTML has been parsed. Process the page explicitly so htmx always
+// picks up your attributes.
 htmx.process(document.body);
 ```
 
-That’s all your browser bundle will contain, and that’s the promise of htmx — your logic lives in the HTML you respond from your server. You’ll update that part, next.
+That's your entire browser bundle. Everything else happens on the server.
 
-## Update your server
+## Render pages and fragments on the server
 
-You can write an htmx server in any language. Quilt provides a good foundation for writing applications using TypeScript and Preact, which you can use for generating htmx-compatible HTML responses. Quilt’s [request routing](../features/request-routing.md) and [server-side rendering](../features/server-rendering.md) features can also help you build a server that can run on many different JavaScript runtimes and hosting platforms.
+`@quilted/quilt/server` provides two rendering helpers you'll use with htmx:
 
-The default Quilt server can be used as-is with htmx; it renders an `App` component, which produces an initial HTML response for the application. Remember: the Preact you render here will **only render on the server, not the client!** You’ll want to update your application to make use of htmx’s attributes to make it interactive on the client.
+- **`renderToHTMLResponse(element, {request, assets})`** renders exactly the element you pass. Use it for full documents built with `<HTMLTemplate>`, and for the HTML fragments htmx swaps into the page.
+- **`<HTMLTemplate>`** renders a complete HTML document. `<HTMLTemplate.Assets />` adds the `<script>` and `<link>` tags for your browser build, which here means htmx.
 
-Let’s imagine a simple application that renders a button, and updates the button’s text when it’s clicked. To accomplish this, you’d need a server with two endpoints: the root HTML document, and an extra `/clicked` endpoint that returns the updated button HTML:
+Here's a complete server with a page and a fragment endpoint:
 
-```tsx
+```tsx title="server.tsx"
 import {Hono} from 'hono';
 import {HTMLTemplate, renderToHTMLResponse} from '@quilted/quilt/server';
-import {BrowserAssets} from 'quilt:module/assets';
-
-const app = new Hono();
-const assets = new BrowserAssets();
-
-// For the root URL, we’ll render a full HTML document
-app.get('/', async (c) => {
-  const request = c.req.raw;
-
-  // `renderToHTMLResponse()` takes care of rendering your app to an HTML stream,
-  // wrapping it in a full HTML document (including the browser script that
-  // contains htmx), and applying the [HTML-](../features/html.md) and
-  // [HTTP-](../features/http.md) directives in your application to the HTML
-  // response.
-  const response = await renderToHTMLResponse(<HTML />, {
-    request,
-    assets,
-  });
-
-  return response;
-});
-
-// Renders a custom HTML document, with the correct asset references.
-function HTML() {
-  return (
-    <HTMLTemplate title="My app">
-      <HTMLTemplate.Assets />
-      <App />
-    </HTMLTemplate>
-  );
-}
-
-function App() {
-  return (
-    <>
-      <p>My app</p>
-      <button hx-post="/clicked" hx-swap="outerHTML">
-        Click me!
-      </button>
-    </>
-  );
-}
-
-// When clicking the button, htmx will send a POST request to this `/clicked`
-// endpoint.
-app.post('/clicked', async (c) => {
-  const request = c.req.raw;
-
-  // This helper renders a React element to an HTML response, without wrapping
-  // a full HTML document around it. htmx will replace the outerHTML of the button
-  // with the content of this response, thanks to to the `hx-swap` attribute.
-  const response = await renderToHTMLResponse(<ClickedButton />, {
-    request,
-  });
-
-  return response;
-});
-
-function ClickedButton() {
-  return <button>Clicked!</button>;
-}
-
-export default app;
-```
-
-## Using HTMX request and response helpers
-
-HTMX sends [special headers on requests to your application](https://htmx.org/docs/#request-headers), and you can control client-side behaviors by sending [special headers on your responses](https://htmx.org/docs/#response-headers) back to the client. Quilt’s [`@quilted/htmx` package](/integrations/htmx/) provides some helpers for working with these headers. You don’t have to use these helpers, but they can make it a little easier to handle the value of these headers in your JavaScript server.
-
-In the following example, we are using Quilt’s utility to parse the `HX-Trigger` request header, which contains the ID of the element that triggered a request. We’re then using the `Response` subclass, `HTMXResponse`, which lets us easily set the `HX-Retarget` response header in order to configure the response to replace the entire body.
-
-```tsx
-import {Hono} from 'hono';
-import {renderAppToHTMLResponse} from '@quilted/quilt/server';
 import {serveStaticAppAssets} from '@quilted/quilt/hono/node';
-import {parseHTMXRequestHeaders, HTMXResponse} from '@quilted/htmx';
 import {BrowserAssets} from 'quilt:module/assets';
 
 const app = new Hono();
@@ -134,45 +53,114 @@ if (process.env.NODE_ENV === 'production') {
   app.all('/assets/*', serveStaticAppAssets(import.meta.url));
 }
 
+// The full page, including the script tag that loads htmx.
 app.get('/', async (c) => {
-  const request = c.req.raw;
-
-  const response = await renderAppToHTMLResponse(<App />, {
-    request,
-    assets,
-  });
-
-  return response;
+  return renderToHTMLResponse(
+    <HTMLTemplate title="My htmx app">
+      <HTMLTemplate.Assets />
+      <Counter count={0} />
+    </HTMLTemplate>,
+    {request: c.req.raw, assets},
+  );
 });
 
-function App() {
+// htmx POSTs here and swaps the response in place of the button.
+app.post('/increment', async (c) => {
+  const form = await c.req.formData();
+  const count = Number(form.get('count') ?? 0) + 1;
+
+  return renderToHTMLResponse(<Counter count={count} />, {
+    request: c.req.raw,
+    assets,
+  });
+});
+
+function Counter({count}: {count: number}) {
   return (
-    <>
-      <button id="one" hx-post="/choose">
-        Option one
-      </button>
-      <button id="two" hx-post="/choose">
-        Option two
-      </button>
-    </>
+    <button
+      hx-post="/increment"
+      hx-vals={JSON.stringify({count})}
+      hx-swap="outerHTML"
+    >
+      Clicked {count} times
+    </button>
   );
 }
 
+export default app;
+```
+
+Preact passes the `hx-*` attributes through to the HTML as-is, so you can write them directly in JSX.
+
+## Read htmx request headers
+
+htmx adds headers to every request it sends, such as `HX-Request`, `HX-Trigger` (the `id` of the element that triggered the request), and `HX-Target`. `parseHTMXRequestHeaders()` turns them into an object, or returns `undefined` when the request didn't come from htmx:
+
+```ts
+import {parseHTMXRequestHeaders} from '@quilted/htmx';
+
 app.post('/choose', async (c) => {
-  const request = c.req.raw;
+  const htmx = parseHTMXRequestHeaders(c.req.raw.headers);
 
-  const {trigger} = parseHTMXRequestHeaders(request.headers);
-
-  if (trigger == null) {
-    return new HTMXResponse(`<div>You didn’t choose an option!</div>`);
+  if (htmx == null) {
+    return c.text('Expected an htmx request', 400);
   }
 
-  return new HTMXResponse(`<div>You chose option: ${trigger}</div>`, {
+  // htmx.trigger, htmx.target, htmx.currentURL, htmx.boosted, ...
+});
+```
+
+If you'd rather have the parsed headers attached to the request itself, `new HTMXRequest(request)` exposes them on its `htmx` property. Unlike `parseHTMXRequestHeaders()`, it throws when the request isn't an htmx request.
+
+## Control htmx with response headers
+
+`HTMXResponse` is a `Response` subclass. It defaults to an HTML content type, and its `htmx` option sets htmx's response headers for you. Options include `target` (`HX-Retarget`), `swap` (`HX-Reswap`), `select`, `trigger`, `pushURL`, `replaceURL`, `redirect`, `location`, and `refresh`.
+
+To combine it with Preact rendering, render first, then hand the body and headers to `HTMXResponse`:
+
+```tsx title="server.tsx"
+import {HTMXResponse, parseHTMXRequestHeaders} from '@quilted/htmx';
+import {renderToHTMLResponse} from '@quilted/quilt/server';
+
+app.post('/choose', async (c) => {
+  const request = c.req.raw;
+  const {trigger} = parseHTMXRequestHeaders(request.headers) ?? {};
+
+  const {body, headers} = await renderToHTMLResponse(
+    <Confirmation selection={trigger} />,
+    {request, assets},
+  );
+
+  return new HTMXResponse(body, {
+    headers,
     htmx: {
+      // Replace the whole body instead of the element that sent the request.
       target: 'body',
+      // Fire a client-side event that other elements can listen for.
+      trigger: ['selection-made'],
     },
   });
 });
 
-export default app;
+function Confirmation({selection}: {selection?: string}) {
+  return selection == null ? (
+    <div>You didn’t choose an option!</div>
+  ) : (
+    <div>You chose option: {selection}</div>
+  );
+}
 ```
+
+To attach events with data, pass objects in the `trigger` arrays, for example `{event: 'saved', detail: {id: 1}}`. If you build your own `Response`, `setHTMXResponseHeaders(headers, options)` applies the same options to any `Headers` object.
+
+## Gotchas
+
+- **No hydration, no client state.** Components render only on the server, so hooks like `useState` and `useEffect` never run in the browser. Keep interactivity in htmx attributes, or add small scripts by hand.
+- **Fragments don't need `<HTMLTemplate>`.** Wrap only full-page responses in it. Fragment responses should contain just the HTML that htmx swaps in.
+- **Content Security Policy.** The app templates set a strict CSP in `server.tsx`. Features that evaluate code from attributes, like `hx-on`, need `'unsafe-eval'` in your script sources. Alternatively, set `htmx.config.allowEval = false` and avoid those features.
+
+## Next steps
+
+- Learn more about [Hono in Quilt](./hono.md), including middleware and route ordering.
+- Read about controlling [HTTP responses](../features/http.md) and the [HTML document](../features/html.md) from components.
+- Browse the [htmx reference](https://htmx.org/reference/) for every attribute, header, and event.

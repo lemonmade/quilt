@@ -1,138 +1,160 @@
 # Getting started
 
-Quilt lets you build projects as simple as a single web application, all the way up to a complex workspace filled with multiple [apps, packages, and backend services](./projects). Regardless of the size of the project, the easiest way to get started is to use [`@quilted/create`](../packages/create). This guide will cover a couple common “shapes” of projects using Quilt.
+Create your first Quilt app, package, or server in a couple of minutes with the `@quilted/create` command.
+
+Quilt lets you build projects as simple as a single web application, all the way up to a workspace filled with multiple [apps, packages, and backend services](./projects/README.md). Regardless of the size of the project, the easiest way to get started is [`@quilted/create`](/packages/create). This guide covers the most common “shapes” of projects you can create with it.
 
 ## Before you begin
 
 There are two things you’ll need before you create your first project:
 
-- **A modern version of [Node.js](https://nodejs.org/en/)**. `@quilted/create` is written using Node.js, and is distributed on the public NPM registry. It requires a Node.js version that [supports ES modules](https://nodejs.org/api/esm.html). We recommend using the latest version of Node.js’s [“long-term support” release](https://nodejs.org/en/about/releases/) for most projects. If you don’t know how to manage your Node.js version, we recommend trying [`nvm`](https://github.com/nvm-sh/nvm).
+- **A modern version of [Node.js](https://nodejs.org/en/)**. Quilt’s project templates require Node.js `20.19` or later on the 20.x line, `22.12` or later on the 22.x line, or any version from `24.0` onward. We recommend the latest [long-term support release](https://nodejs.org/en/about/previous-releases); new workspaces include an `.nvmrc` file that pins a Node 24 release. If you don’t know how to manage your Node.js version, try [`nvm`](https://github.com/nvm-sh/nvm) or [`fnm`](https://github.com/Schniz/fnm).
 
-  If you run the `node --version` command and see at least `v18.0.0`, you should be good to continue.
+  Run `node --version` to check which version you have.
 
-- **A package manager to run the `create` command**. Node.js ships with built-in support for [npm](https://docs.npmjs.com/about-npm), and Quilt works great with this default. If you’d prefer, you can also use [yarn](https://yarnpkg.com) or [pnpm](https://pnpm.io) instead.
+- **A package manager**. Quilt’s templates and documentation use [pnpm](https://pnpm.io), and we recommend it: it’s fast, takes up less space on disk, and produces a strict installation that enforces good dependency hygiene. `@quilted/create` can also set up projects for [npm](https://docs.npmjs.com/about-npm) or [yarn](https://yarnpkg.com).
 
-  If you don’t already have a favorite package manager, we recommend [pnpm](https://pnpm.io). pnpm is fast, takes up less space on disk, and produces a strict package installation that enforces dependency management best practices.
-
-You’ve now got the tools you need. Open your favorite terminal, go to the directory where you’d like to create your new project, and follow the instructions below to start building.
+You’ve now got the tools you need. Open your favorite terminal, go to the directory where you’d like to create your new project, and follow the instructions below.
 
 ## Creating an app
 
-A [Quilt app](./projects/apps) is a piece of code meant to run in a web browser. To create an app, you can run one of the following commands, depending on your preferred package manager:
+A [Quilt app](./projects/apps/README.md) is a web application, rendered on the server and hydrated in the browser. To create one, run:
 
 ```bash
-pnpm create @quilted app # for pnpm
-npm create @quilted app # for npm
-yarn create @quilted app # for yarn
+pnpm create @quilted app
 ```
 
-This command will install [`@quilted/create`](../packages/create) and run its included executable. This executable will ask you some questions about the app:
+You can also use `npm create @quilted app` or `yarn create @quilted app`.
+
+This command downloads [`@quilted/create`](/packages/create) and runs it. It will ask you a few questions about your app:
 
 - What **name** you want to use for the app
-- The [**template**](#app-templates) you want to start from for your new app
+- Which [**template**](#app-templates) you want to start from
+- If you aren’t already in a workspace, whether to create the app as a **monorepo** with room for more projects (the app goes in an `app` directory), or as a single-project repository
+- If you aren’t already in a workspace, which **extra tools** to configure: a VSCode settings folder, and a GitHub Actions CI workflow
 
-If you run this command from a workspace that already has one or more Quilt projects, the new app will be added as a sibling to the rest. If you don’t already have a workspace, Quilt will ask if you’d like to set one up. You can create your new app as part of a new “monorepo”, ready to include even more applications, packages, and services. You can also create a simpler repo structure if you only plan on building the one application.
+If you run this command from a workspace that already has a `pnpm-workspace.yaml` file, the new app is added alongside your existing projects instead.
 
-Once you’ve run the command and allowed it to complete, you’ll be presented with some instructions on next steps in the terminal. These steps are the final ones leading up to running the `develop` command, which starts your application in a hot-reloading development environment. Quilt can also help you with running important development commands, like [building, testing, linting, and type-checking your code](./cli).
+Once the command finishes, it installs your dependencies and prints the steps needed to start your app’s development server. From your app’s directory, run:
 
-Once you’re ready to make your application public, you can follow one of the [Quilt deployment guides](./projects/apps/deploy).
+```bash
+pnpm develop
+```
+
+This starts a hot-reloading development server powered by Vite. See [Developing apps](./features/developing/apps.md) for what happens behind the scenes.
+
+> [!TIP]
+> Every question can also be answered with a flag, which is handy for scripts. Run `pnpm create @quilted app --help` to see them all, or pass `--yes` to accept the defaults.
+
+Your new project also comes with scripts for [building](./projects/apps/README.md), testing, [linting](./features/linting.md), and [type-checking](./features/type-checking.md). When you’re ready to share your app with the world, follow one of the [deployment guides](./deploy/node.md).
 
 ### App templates
 
-The `@quilted/create` command you ran in the previous section can output a few different structures for your new application. The following templates are available:
+`@quilted/create` can start your app from one of these templates (pass `--template <name>` to skip the question):
 
-- **Basic**, a good starting point for most projects. It includes a minimal file structure that offers lots of flexibility, and a basic [testing setup](./features/testing.md). It also gives you easy access to customize the server-rendering backend code for your application, which allows you to build [custom APIs for your web app](./projects/apps/server.md).
+- **The basics** (`basic`) is a good starting point for most projects. It includes a minimal file structure with [routing](./features/routing.md), [HTML document management](./features/html.md), a test setup, and a `server.tsx` file you can customize with your own API routes.
 
-- **GraphQL**, a server-side rendering app and a type-safe [GraphQL](./technology/graphql.md) API, rolled up in one. GraphQL queries and mutations are performed on the client and server using [`@tanstack/react-query`](https://tanstack.com/query/latest).
+- **GraphQL** (`graphql`) adds a type-safe [GraphQL](./technology/graphql.md) API, served by your app’s server, with queries made through Quilt’s own GraphQL hooks.
 
-- **tRPC**, a server-side rendering app and a type-safe [tRPC](./integrations/trpc.md) API, rolled up in one.
+- **tRPC** (`trpc`) adds a type-safe [tRPC](./integrations/trpc.md) API, served by your app’s server, with queries made through [`@tanstack/react-query`](https://tanstack.com/query/latest).
 
-- **Itty-bitty**, a whole Quilt application in a single file. This is the simplest way to get started with Quilt, as you can learn all the basic [features](./features) Quilt makes available to your app by reading just one file.
+- **Empty** (`empty`) is a minimal Preact app that is ready to develop and deploy, but doesn’t use any of Quilt’s runtime libraries. Use it as a blank slate when you want to bring your own libraries for routing, data loading, and state management.
 
-- **Empty**, a React app that is ready to develop and deploy, but doesn’t come with any of Quilt’s features. You can use this template to give you a blank slate to start from when you are using alternative libraries for things like routing, data loading, and state management.
-
-Unless you pick the “empty” template, your application will get all of Quilt’s powerful tools for building performant and flexible applications: [server-side rendering](./features/server-rendering.md), [multi-browser asset builds](./projects/apps/browser.md), managing [HTML](./features/html.md) and [HTTP](./features/http.md), and [much more](./features).
+Unless you pick the empty template, your application gets all of Quilt’s tools for building fast, flexible applications: [server-side rendering](./features/server-rendering.md), [async loading](./features/async.md), managing [HTML](./features/html.md) and [HTTP](./features/http.md), [localization](./features/localization.md), and more.
 
 ## Creating a package
 
-A [Quilt package](./projects/packages) is a piece of code meant to be shared between other projects. These packages are commonly distributed on a public registry, like NPM, but can also be private, for use by other projects in the same repository. Regardless of how you share them, Quilt can help you test and build packages; in fact, Quilt uses itself to manage all its own [packages](../packages).
+A [Quilt package](./projects/packages/README.md) is code meant to be shared with other projects. Packages are often published to a registry like npm, but can also be private, for use by other projects in the same repository. Quilt uses itself to build and test all of its own packages.
 
-To create an package, you can run one of the following commands, depending on your preferred package manager:
+To create a package, run:
 
 ```bash
-pnpm create @quilted package # for pnpm
-npm create @quilted package # for npm
-yarn create @quilted package # for yarn
+pnpm create @quilted package
 ```
 
-This command will install [`@quilted/create`](../packages/create) and run its included executable. This executable will ask you some questions about the package:
+`@quilted/create` will ask you a few questions about the package:
 
-- What **name** you want to use for the package. If you intend to publish this package with a [scoped name](https://docs.npmjs.com/about-scopes), you should include the scope when asked for the name.
-- The **directory** you want to use to contain your new package
-- Whether this package will be **public** or **private**
-- Whether this package will depend on **React**
+- What **name** you want to use for the package. If you intend to publish it with a [scoped name](https://docs.npmjs.com/about-scopes), include the scope (for example, `@my-team/my-package`).
+- A short **description** of what the package does
+- Whether you will **publish** the package for use in other projects
 
-If you run this command from a workspace that already has one or more Quilt projects, the new package will be added as a sibling to the rest. If you don’t already have a workspace, Quilt will ask if you’d like to set one up. You can create your new package as part of a new “monorepo”, ready to include even more packages, applications, and services. You can also create a simpler repo structure if you only plan on building the one package.
+If your package will include Preact or React components, pass the `--react` flag to add React-compatible peer dependencies to the new package.
 
-Once you generate a package, you will be told about a few keys in your `package.json` that you should edit to complete the initial version of your package. After that, you’ll be ready to run the [build, test, lint, and type-check commands](./cli).
+Once you generate a package, `@quilted/create` points out a few keys in the new `package.json` you should fill in. After that, you’re ready to [build](./projects/packages/builds.md), test, lint, and type-check it.
 
 ### Using a new package inside a monorepo
 
-If you have a monorepo, you likely want to import your new package in another project in your repo. To do so, you’ll need to follow a few more steps.
+If you have a monorepo, you likely want to import your new package from another project in your repository. To do so, take a few more steps.
 
-In the project that depends on your new package, add the the new dependency to your package.json. In general, Quilt recommends using `devDependencies`, because the default build logic in Quilt will bundle these dependencies at build time to optimize performance.
+In the project that depends on your new package, add the dependency to its `package.json`. Quilt recommends `devDependencies`, because Quilt’s server builds bundle development dependencies into their output by default, while leaving `dependencies` to be installed at runtime:
 
-```json
+```jsonc title="app/package.json"
 {
   "devDependencies": {
-    // ... existing devDependencies
-    // Use the name and version from the new package’s package.json
-    "my-new-package": "^0.0.0"
-  }
+    // Use the name of your new package
+    "my-new-package": "workspace:*",
+  },
 }
 ```
 
-Quilt also recommends you use [TypeScript project references](https://www.typescriptlang.org/docs/handbook/project-references.html) for managing a multi-project repository written in TypeScript. In the project that depends on your new package, add the new dependency to the `references` array in its `tsconfig.json` file:
+Quilt also uses [TypeScript project references](https://www.typescriptlang.org/docs/handbook/project-references.html) to type-check multi-project workspaces. In the project that depends on your new package, add it to the `references` array in its `tsconfig.json`:
 
-```json
+```jsonc title="app/tsconfig.json"
 {
   "references": [
-    // ... existing references
     // Use the relative path from this tsconfig.json to the new package
-    {"path": "../packages/my-new-package"}
-  ]
+    {"path": "../packages/my-new-package"},
+  ],
 }
 ```
 
-Finally, from the root of your repository, run your package manager’s install command to account for the new dependency:
+`@quilted/create` already added the new package to your root `tsconfig.json` and your workspace configuration. Finally, from the root of your repository, install dependencies to link everything together:
 
 ```bash
-pnpm install # for pnpm
-npm install # for npm
-yarn install # for yarn
+pnpm install
 ```
 
-## Creating a service
+See [Type checking](./features/type-checking.md) for more on how project references work in Quilt.
 
-A [Quilt service](./projects/services) is a piece of code that runs on the backend. You will usually create a service to act as an HTTP server, in order to return HTML or JSON responses.
+## Creating a server
 
-To create a service, you can run one of the following commands, depending on your preferred package manager:
+A [Quilt service](./projects/services/README.md) is code that runs on the backend, usually an HTTP server that returns HTML or JSON responses. Quilt services are built around [Hono](https://hono.dev).
+
+To create one, run:
 
 ```bash
-pnpm create @quilted service # for pnpm
-npm create @quilted service # for npm
-yarn create @quilted service # for yarn
+pnpm create @quilted server
 ```
 
-This command will install [`@quilted/create`](../packages/create) and run its included executable. This executable will ask you some questions about the package:
+`@quilted/create` will ask you for:
 
-- What **name** you want to use for the service. You can use any name, but we recommend using a dash-case name. This name will be used for both the directory and entry file name of your new service.
-- What **entry** file will be used for your service. This file will be built during development and production builds to produce a runnable JavaScript service.
+- What **name** you want to use for the service. We recommend a dash-case name, since it’s also used as the default directory name.
+- What **entry** file to use for the service.
 
-If you run this command from a workspace that already has one or more Quilt projects, the new service will be added as a sibling to the rest. If you don’t already have a workspace, Quilt will ask if you’d like to set one up. You can create your new service as part of a new “monorepo”, ready to include even more packages, applications, and services. You can also create a simpler repo structure if you only plan on building the one package.
+The new service starts with a single Hono app:
 
-Once you generate a service, you’ll be ready to run the [build, test, lint, and type-check commands](./cli).
+```ts title="server.ts"
+import {Hono} from 'hono';
+
+const app = new Hono();
+
+app.get('/', () => new Response('Hello, world!'));
+
+export default app;
+```
+
+Once you generate a service, you’re ready to [build and run it](./projects/services/README.md). See [Developing services](./features/developing/services.md) for a local development workflow.
+
+## Creating a module
+
+`@quilted/create` supports one more kind of project: a **module**, a standalone JavaScript file built for browsers (for example, a script you embed on another site).
+
+```bash
+pnpm create @quilted module
+```
+
+See [Workspaces and projects](./projects/README.md) for how modules fit alongside apps, packages, and services.
 
 ## Need help?
 
-Did this guide not leave you with a working project? Are you unsure of what to do next? We’d really appreciate you [raising an issue](https://github.com/lemonmade/quilt/issues/new) so we can help you out, and so we can make the experience of getting started with Quilt smooth for others.
+Did this guide not leave you with a working project? Are you unsure of what to do next? We’d really appreciate you [raising an issue](https://github.com/lemonmade/quilt/issues/new) so we can help you out, and so we can make getting started with Quilt smoother for others.

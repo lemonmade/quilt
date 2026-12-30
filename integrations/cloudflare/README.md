@@ -1,182 +1,100 @@
 # `@quilted/cloudflare`
 
-This library provides a set of runtime utilities and build configuration that can adapt Quilt [apps](../../documentation/projects/apps) and [services](../..) to run on Cloudflare.
+Small Rollup runtimes that build Quilt apps and services for Cloudflare Workers, with your Hono app as the Worker and browser assets ready for Workers Static Assets.
 
-If you’re using Quilt’s [automatic app server](../../documentation/projects/apps/server.md) or [HTTP request router](../../documentation/features/request-routing.md) features, configuring your projects to run on Cloudflare is pretty straightforward. We’ve written a [comprehensive guide to deploying Quilt on Cloudflare](../../documentation/deploy/cloudflare.md) that covers the necessary configuration for Quilt and [Wrangler](https://github.com/cloudflare/wrangler), the CLI provided by Cloudflare for deploying to their platform.
+## Installation
 
-## Getting the library
-
-Install this library as a development dependency by running the following command:
-
-```zsh
-pnpm install @quilted/cloudflare --save-dev
+```bash
+# npm
+npm install @quilted/cloudflare wrangler --save-dev
+# pnpm
+pnpm add --save-dev @quilted/cloudflare wrangler
+# yarn
+yarn add @quilted/cloudflare wrangler --dev
 ```
 
-## Using the library
+Your project also needs [`@quilted/rollup`](../../packages/rollup/README.md), which the Quilt templates already include. To type your bindings, add [`@cloudflare/workers-types`](https://www.npmjs.com/package/@cloudflare/workers-types) as well.
 
-### Configuring your `build` and `develop` commands
+## Usage
 
-The `craft` entry in this package includes plugins for [Craft](../../documentation/craft.md), Quilt’s tooling orchestrator. There are two plugins exported from this entry point: `cloudflarePages()`, for deploying an app to [Cloudflare Pages](https://pages.cloudflare.com), and `cloudflareWorkers()`, for deploying an app or service directly to [Cloudflare Workers](https://workers.cloudflare.com).
+Everything lives in `@quilted/cloudflare/craft`; the package root exports nothing. Pass one of its runtimes as the `runtime` option of your Rollup build.
 
-When included, these plugins will configure your project to run on Cloudflare’s infrastructure. This includes a few adjustments to your project’s tooling configuration:
+### Apps: `cloudflareWorkersApp()`
 
-- Build outputs are configured to be in the proper module format, with the file extension Cloudflare expects, and with all dependencies inlined
-- The `develop` command runs your code in [Miniflare](https://miniflare.dev) to closely resemble the production Cloudflare Workers environment
+```js
+// rollup.config.js
+import {quiltApp} from '@quilted/rollup/app';
+import {cloudflareWorkersApp} from '@quilted/cloudflare/craft';
 
-In most cases, all you need to do is include the `cloudflarePages()` or `cloudflareWorkers()` plugin in your project’s `quilt.project.ts` file, as documented in the [detailed deployment guide](../../documentation/deploy/cloudflare.md):
-
-```ts
-// app/quilt.project.ts
-
-import {createProject, quiltApp} from '@quilted/craft';
-import {cloudflarePages} from '@quilted/cloudflare/craft';
-
-export default createProject((project) => {
-  project.use(quiltApp());
-  project.use(cloudflarePages());
+export default quiltApp({
+  runtime: cloudflareWorkersApp(),
 });
 ```
 
-```ts
-// functions/my-function/quilt.project.ts
+The server build exports your Hono app as the Worker, at `build/server/server.js`. Browser assets are written to `build/public/assets/`, along with a `build/public/_headers` file that gives everything under `/assets/*` a long-lived, immutable `Cache-Control` header. Point Wrangler at both:
 
-import {createProject, quiltService} from '@quilted/craft';
+```jsonc
+// wrangler.jsonc
+{
+  "name": "my-quilt-app",
+  "main": "./build/server/server.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {"directory": "./build/public"},
+}
+```
+
+To customize the `_headers` file, pass `assets.headers`, which maps path patterns to lists of header lines:
+
+```js
+cloudflareWorkersApp({
+  assets: {
+    headers: {
+      '/assets/*': ['Cache-Control: public, max-age=31536000, immutable'],
+      '/*': ['X-Frame-Options: DENY'],
+    },
+  },
+});
+```
+
+### Services: `cloudflareWorkers()`
+
+```js
+// rollup.config.js
+import {quiltServer} from '@quilted/rollup/server';
 import {cloudflareWorkers} from '@quilted/cloudflare/craft';
 
-export default createProject((project) => {
-  project.use(quiltService());
-  project.use(cloudflareWorkers());
+export default quiltServer({
+  runtime: cloudflareWorkers(),
 });
 ```
 
-#### Using Cloudflare’s native APIs instead of `@quilted/request-router`
+The output at `build/output/` exports your Hono app as the Worker. Both runtimes resolve dependencies with the `worker` and `workerd` export conditions, and leave `cloudflare:workers` imports for the runtime to provide. As with other Quilt server builds, production `dependencies` stay as imports unless you set `output.bundle` (`server.output.bundle` for apps); Wrangler bundles them when it deploys.
 
-You can also use Quilt build your project “as-is”, using Cloudflare’s native module-based APIs. You might want to do this if your worker doesn’t need the routing utilities provided by `@quilted/request-router`, or you want to make use of non-HTTP APIs available in Cloudflare, like [scheduled events](https://developers.cloudflare.com/workers/runtime-apis/scheduled-event/) or [Cloudflare Queues](https://developers.cloudflare.com/queues/javascript-apis/#consumer).
+### Other Workers handlers
 
-In your application code, you can write your Cloudflare Worker using its default export convention:
+The default format only handles `fetch`. To export [Cron Triggers](https://developers.cloudflare.com/workers/configuration/cron-triggers/), [Queue consumers](https://developers.cloudflare.com/queues/), or other handlers, set `format: 'custom'` (or `server: {format: 'custom'}` for apps), and your entry is bundled as-is:
 
 ```ts
-export default {
-  async fetch(request, env) {
-    if (request.url === '/ping') {
-      await env.MY_QUEUE.send({ping: true});
-      return new Response('pong', {status: 200});
-    }
+// server.ts
+import {Hono} from 'hono';
 
-    return new Response('Not found', {status: 404});
-  },
-  queue(batch) {
-    console.log(batch);
+const app = new Hono();
+app.get('/', (c) => c.text('Hello from Workers!'));
+
+export default {
+  fetch: app.fetch,
+  async scheduled(controller) {
+    console.log('Cron fired at', controller.scheduledTime);
   },
 };
 ```
 
-You will also need to tell Quilt that you do not use `@quilted/request-router`. For an application, you do this by setting the `server.format` option of `quiltApp()` to `'custom'`:
+### Bindings
 
-```ts
-// app/quilt.project.ts
+Bindings like KV, D1, and secrets arrive with each request on Hono’s `c.env`, and the request’s `cf` object is on `c.req.raw.cf`. When you build for Workers, `quilt:module/env` only contains values inlined at build time, so read runtime secrets from `c.env`. Local development runs your server in Node through [`@quilted/vite`](../../packages/vite/README.md), where bindings don’t exist; test them with `pnpm build && pnpm exec wrangler dev`.
 
-import {createProject, quiltApp} from '@quilted/craft';
-import {cloudflareWorkers} from '@quilted/cloudflare/craft';
+## Learn more
 
-export default createProject((project) => {
-  project.use(
-    quiltApp({
-      server: {format: 'custom'},
-    }),
-    cloudflareWorkers(),
-  );
-});
-```
-
-For a service, you do this by setting the `format` option of `quiltService()` to `'custom'`:
-
-```ts
-// functions/my-worker/quilt.project.ts
-
-import {createProject, quiltService} from '@quilted/craft';
-import {cloudflareWorkers} from '@quilted/cloudflare/craft';
-
-export default createProject((project) => {
-  project.use(
-    quiltService({
-      format: 'custom',
-    }),
-    cloudflareWorkers(),
-  );
-});
-```
-
-Additional options are documented in code, so refer to your editor’s intellisence for details.
-
-### Using Cloudflare platform features
-
-Cloudflare offers a number of features on top of the basic `fetch()` API to help you write powerful backend applications. Quilt exposes two of the most important features for you use in your request handlers: [access to Cloudflare “bindings”](#accessing-cloudflare-bindings), and [accessing Cloudflare’s `cf` object](#accessing-the-cloudflare-cf-object).
-
-#### Accessing Cloudflare bindings
-
-In a Cloudflare Worker, [“bindings”](https://developers.cloudflare.com/workers/platform/bindings/) let your code interact with resources on the Workers platform. This can include anything from [environment variables](https://developers.cloudflare.com/workers/platform/environment-variables/), to the [KV datastore](https://developers.cloudflare.com/workers/runtime-apis/kv/#kv-bindings), to [Queues](https://developers.cloudflare.com/queues) and more.
-
-Quilt provides these bindings on the second `context` argument to a [`@quilted/request-router` handler](../../documentation/features/request-routing.md), nested under the `env` key. To get strong type-checking on these values, though, you will need to teach Quilt what bindings are available for a given project. You can do this by extending the `CloudflareRequestEnvironment` interface with your project’s bindings. Cloudflare provides the types of all bindings in the [`@cloudflare/workers-types` package](https://www.npmjs.com/package/@cloudflare/workers-types), so you should install this as a development dependency of your project.
-
-```ts
-import type {KVNamespace} from '@cloudflare/workers-types';
-import {createRequestRouter, json} from '@quilted/request-router';
-
-// This import adds the types for request context that is only available
-// in Cloudflare Workers, like the `env` object for accessing bindings.
-import type {} from '@quilted/cloudflare';
-
-declare module '@quilted/cloudflare' {
-  interface CloudflareRequestEnvironment {
-    // Example of an environment variable
-    readonly SECRET_KEY: string;
-    // Example of a KV datastore
-    readonly DATA: KVNamespace;
-  }
-}
-
-const router = createRequestRouter();
-
-router.get((request, {env}) => {
-  if (request.headers.get('X-Secret') !== env.SECRET_KEY) {
-    return new Response('Invalid secret', {status: 401});
-  }
-
-  return json({
-    data: await env.DATA.get('some-key'),
-  });
-});
-
-export default router;
-```
-
-#### Accessing the Cloudflare `cf` object
-
-The [`cf` object](https://developers.cloudflare.com/workers/runtime-apis/request/#incomingrequestcfproperties) is provided by Cloudflare and provides details about the request, like geolocation of the IP address. The `cf` object is provided on the second `context` argument to a [`@quilted/request-router` handler](../../documentation/features/request-routing.md):
-
-```ts
-// In a file for your service, say, functions/api/api.ts
-
-import {createRequestRouter, html} from '@quilted/request-router';
-
-// This import adds the types for request context that is only available
-// in Cloudflare Workers, like the `cf` object containing request metadata.
-import type {} from '@quilted/cloudflare';
-
-const router = createRequestRouter();
-
-router.get((_, {cf}) => {
-  const greeting = cf?.country ? `user from ${cf.country}` : 'mystery user';
-
-  return html(`<body>Hello to you, ${greeting}!</body>`);
-});
-
-export default router;
-```
-
-### `@quilted/cloudflare/request-router`
-
-The `request-router` entry point exports a few utility functions for adapting request routers from [`@quilted/request-router`](../request-router) to the Cloudflare Workers runtime. They are mostly used internally by `@quilted/cloudflare/craft`, but might also be useful for writing more complex, custom adaptors.
-
-All utilities from this library are documented in code.
+- [Cloudflare Workers integration](../../documentation/integrations/cloudflare.md)
+- [Deploying to Cloudflare](../../documentation/deploy/cloudflare.md)
+- [Cloudflare’s Vite plugin](../../documentation/build-tools/cloudflare-vite-plugin.md), for a setup where Vite also handles the production build

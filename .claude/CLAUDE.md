@@ -73,7 +73,18 @@ To debug a failing E2E test, add `debug: true` (keeps the temp workspace) and `i
 
 ---
 
+## Code, JSDoc, docs, and changesets move together
+
+Any change to a published package's source or `package.json` must, in the same change:
+
+1. **JSDoc** every new or changed export (`/** … */` directly above it).
+2. **Update Markdown** — the package `README.md` and any `documentation/` page that describes what changed (`grep -r <name> documentation/`). New docs pages go in `documentation/README.md`, the table of contents.
+3. **Add a changeset** — `pnpm changeset` (or write `.changeset/<name>.md`) naming each affected package, written for CHANGELOG readers.
+
+`pnpm check.changes` enforces this and runs as a `Stop` hook; `pnpm docs.check` catches broken links, unlisted pages, and missing READMEs. When either reports problems, fix them — don't finish with them outstanding. Details: "Keeping code, docs, and changesets together" in AGENTS.md.
+
 ## Before opening a PR
 
 1. `pnpm type-check && pnpm test && pnpm lint`
-2. `pnpm changeset` — required for any change to a published package; select affected packages and describe the change.
+2. `pnpm check.changes && pnpm docs.check`
+3. `pnpm changeset` — required for any change to a published package; select affected packages and describe the change.

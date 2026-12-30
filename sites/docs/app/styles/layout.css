@@ -1,0 +1,546 @@
+/* #region Frame */
+
+.Frame {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.Main {
+  flex: 1;
+  width: 100%;
+}
+
+html[data-navigating] .Main {
+  cursor: progress;
+}
+
+.Header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  height: var(--header-height);
+  background: color-mix(in srgb, var(--background) 94%, transparent);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+}
+
+.Header-inner {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  height: 100%;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* A running stitch along the bottom of the header, like a quilt's binding. */
+.Header-seam {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background-image: linear-gradient(
+    90deg,
+    var(--stitch) 0 10px,
+    transparent 10px 18px
+  );
+  background-size: 18px 2px;
+  opacity: 0.55;
+}
+
+.Header-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.Header-nav a {
+  padding: 6px 12px;
+  border-radius: 999px;
+  color: var(--text-soft);
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.Header-nav a:hover {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+.Header-nav a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.Header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.IconButton.Header-menu {
+  display: none;
+}
+
+.Logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.Logo:hover {
+  color: var(--text);
+}
+
+.Logo-mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: var(--shadow-small);
+  transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.Logo:hover .Logo-mark {
+  transform: rotate(90deg);
+}
+
+.Logo-word {
+  font-family: var(--font-display);
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.IconButton {
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-soft);
+  transition:
+    background 0.15s,
+    color 0.15s;
+}
+
+.IconButton:hover {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+.SearchButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  min-width: 220px;
+  padding: 0 8px 0 14px;
+  border: 1.5px dashed var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-faint);
+  font-size: 0.92rem;
+  transition:
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.SearchButton:hover {
+  border-color: var(--stitch);
+  color: var(--text-soft);
+}
+
+.SearchButton kbd {
+  margin-left: auto;
+}
+
+.Footer {
+  margin-top: 96px;
+  border-top: 1px solid var(--border);
+  background: var(--background-deep);
+}
+
+.Footer-quilt {
+  --quilt-gap: 0px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 0;
+  box-shadow: none;
+  grid-template-columns: repeat(24, minmax(56px, 1fr)) !important;
+  opacity: 0.9;
+}
+
+.Footer-quilt .Quilt-block {
+  animation: none;
+}
+
+.Footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 48px;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 48px 24px 24px;
+}
+
+.Footer-brand p {
+  max-width: 30ch;
+  margin-top: 14px;
+  color: var(--text-soft);
+  font-size: 0.95rem;
+}
+
+.Footer-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.Footer-links h2 {
+  margin-bottom: 10px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.Footer-links a {
+  display: block;
+  padding: 3px 0;
+  color: var(--text-soft);
+  text-decoration: none;
+}
+
+.Footer-links a:hover {
+  color: var(--accent);
+}
+
+.Footer-fineprint {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 8px 24px 40px;
+  color: var(--text-faint);
+  font-size: 0.85rem;
+}
+
+/* #endregion */
+
+/* #region Docs layout */
+
+.DocsLayout {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  gap: 48px;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+.DocsLayout[data-has-toc='true'] {
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr) var(--toc-width);
+}
+
+.DocsLayout-content {
+  min-width: 0;
+  padding: 40px 0 0;
+}
+
+.DocsLayout-toc {
+  position: sticky;
+  top: var(--header-height);
+  align-self: start;
+  max-height: calc(100vh - var(--header-height));
+  overflow-y: auto;
+  padding: 44px 0 32px;
+}
+
+.DocsLayout-scrim {
+  display: none;
+}
+
+.Sidebar {
+  position: sticky;
+  top: var(--header-height);
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - var(--header-height));
+}
+
+.Sidebar-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 28px 0 12px;
+}
+
+.IconButton.Sidebar-close {
+  display: none;
+}
+
+.Sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 8px 48px 0;
+  margin-right: -8px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.Sidebar-overview,
+.Sidebar a {
+  display: block;
+  padding: 5px 12px;
+  border-radius: 10px;
+  color: var(--text-soft);
+  font-size: 0.93rem;
+  line-height: 1.4;
+  text-decoration: none;
+  transition:
+    background 0.12s,
+    color 0.12s;
+}
+
+.Sidebar a:hover {
+  background: var(--surface-sunken);
+  color: var(--text);
+}
+
+.Sidebar a[aria-current='page'] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+/* Pages nested under another in documentation/README.md, hung off a stitch. */
+.Sidebar li[data-depth='1'] {
+  margin-left: 18px;
+  padding-left: 4px;
+  border-left: 1.5px dashed var(--border-strong);
+}
+
+.Sidebar li[data-depth='1'] a {
+  font-size: 0.89rem;
+}
+
+.Sidebar-overview {
+  margin-bottom: 8px;
+  font-weight: 650;
+}
+
+.Sidebar-section {
+  margin-top: 18px;
+}
+
+.Sidebar-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 0 12px;
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.Sidebar-heading .QuiltBlock {
+  border-radius: 4px;
+  overflow: hidden;
+  flex: none;
+}
+
+.Sidebar ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.Toc-title {
+  margin-bottom: 10px;
+  color: var(--text);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.Toc ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 2px dashed var(--border);
+}
+
+.Toc li[data-depth='3'] a {
+  padding-left: 26px;
+  font-size: 0.84rem;
+}
+
+.Toc a {
+  display: block;
+  margin-left: -2px;
+  padding: 4px 0 4px 14px;
+  border-left: 2px solid transparent;
+  color: var(--text-faint);
+  font-size: 0.87rem;
+  line-height: 1.4;
+  text-decoration: none;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.Toc a:hover {
+  color: var(--text);
+}
+
+.Toc a[aria-current='location'] {
+  border-left-color: var(--accent);
+  color: var(--accent-strong);
+  font-weight: 700;
+}
+
+/* #endregion */
+
+/* #region Responsive */
+
+@media (max-width: 1180px) {
+  .DocsLayout[data-has-toc='true'] {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  }
+
+  .DocsLayout-toc {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .Header-inner {
+    gap: 12px;
+    padding: 0 16px;
+  }
+
+  .IconButton.Header-menu {
+    display: inline-grid;
+    margin-left: -8px;
+  }
+
+  .Header-nav a {
+    padding: 5px 9px;
+    font-size: 0.92rem;
+  }
+
+  .SearchButton {
+    min-width: 0;
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+    border-style: solid;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .SearchButton-label,
+  .SearchButton kbd {
+    display: none;
+  }
+
+  .DocsLayout,
+  .DocsLayout[data-has-toc='true'] {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0 16px;
+  }
+
+  .DocsLayout-content {
+    padding-top: 24px;
+  }
+
+  .Sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 60;
+    width: min(320px, 86vw);
+    height: 100vh;
+    padding: 0 16px;
+    background: var(--background);
+    box-shadow: var(--shadow-large);
+    transform: translateX(-104%);
+    transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .Sidebar[data-open='true'] {
+    transform: none;
+  }
+
+  .Sidebar-top {
+    padding-top: 16px;
+  }
+
+  .IconButton.Sidebar-close {
+    display: inline-grid;
+    margin-left: auto;
+  }
+
+  .DocsLayout-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgb(30 20 40 / 0.35);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s;
+  }
+
+  .DocsLayout-scrim[data-open='true'] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .Footer-inner {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .Header-inner {
+    gap: 6px;
+  }
+
+  .Logo-word,
+  .Header-github {
+    display: none;
+  }
+
+  .Header-nav {
+    gap: 0;
+  }
+
+  .Header-nav a {
+    padding: 5px 7px;
+  }
+
+  .Footer-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* #endregion */

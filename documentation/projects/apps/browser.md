@@ -1,227 +1,206 @@
 # Browser builds
 
-Quilt’s bread and butter is building web applications. If you use [Craft](./TODO), Quilt’s build tool, you’ll get browser builds that have been heavily optimized for performance out of the box. Quilt also provides a few configuration options for customizing the browser entrypoint, browsers targets, and other details about your application’s assets.
+How Quilt builds your app's browser entry and assets, splits them into bundles, and produces a separate build for each group of browsers you target.
 
-> **Note:** like all of Quilt’s builds, application builds are powered by [Rollup](https://rollupjs.org/guide/en/). If you want to customize the build, you’ll often do so with custom Rollup plugins. You can learn more about customizing Rollup through Craft in the [`@quilted/sewing-kit-rollup` package documentation](https://github.com/lemonmade/quilt/tree/main/packages/sewing-kit-rollup).
+Quilt’s bread and butter is building web applications. When you run your app’s `build` script, `quiltApp()` from `@quilted/rollup/app` builds browser assets that are heavily optimized for performance, with no extra configuration. This guide covers the browser entry, asset options, how code is split into bundles, and browser targets.
 
-## Assets
-
-Quilt builds all your assets into a `build/assets` directory inside the root of your application’s root directory. This includes the bundled JavaScript and CSS for your application, as well as static asset files like `.png` and `.svg` that you import in your source code.
-
-We recommend ignoring the `build` directory in version control so that you don’t accidentally commit these built files.
-
-### Customizing assets
-
-You can customize the assets that are loaded in the browser by passing an `assets` option to the [`quiltApp` Craft plugin](./TODO). You can currently provide the following options:
-
-- `minify`: Determines whether the assets built by Quilt will be minified. Defaults to `true`.
-- `baseUrl`: The base URL where your assets will be hosted in production. By default, this is set to `/assets/`, which means that assets are assumed to be served from the `/assets/` path of your application domain.
-- `inline`: The settings to use for inlining static assets into your JavaScript by bundle. By default, Quilt will transform imports of small image files into base64 data URIs, instead of creating a dedicated file for them in your build. You can pass `false` to disable this behavior, or pass `{limit: number}` to the maximum file size that will be inlined.
-
-The example below shows how you could use the `assets` option to change the `baseUrl` to a dedicated CDN URL, which you would do if you host your assets separately from your application:
-
-```ts
-// quilt.project.ts
-
-import {createProject, quiltApp} from '@quilted/craft';
-
-export default createProject((app) => {
-  app.use(
-    quiltApp({
-      assets: {baseUrl: 'https://my-cdn.com/my-app/assets/'},
-    }),
-  );
-});
-```
-
-The example below shows how you can use the `assets.inline` option to fully disable asset inlining:
-
-```ts
-// quilt.project.ts
-
-import {createProject, quiltApp} from '@quilted/craft';
-
-export default createProject((app) => {
-  app.use(
-    quiltApp({
-      assets: {inline: false},
-    }),
-  );
-});
-```
-
-#### Customizing the browser builds with Craft
-
-Quilt provides fine-grained control over the browser entry through a collection of [Craft hooks](./TODO). The following hooks are available for the [`build` task](./TODO):
-
-- `quiltAssetBaseUrl`: customizes the base URL used for assets in your application. This value will be appended to any assets built by Quilt. The default is `/assets/`.
-- `quiltAssetStaticExtensions`: the file extensions that will be considered as static assets. Defaults to a list of common static asset extensions.
-- `quiltAssetStaticInlineLimit`: customizes the maximum size for static assets that will be inlined into your JavaScript bundles.
-- `quiltAssetStaticOutputFilenamePattern`: customizes the filename pattern used when creating output files for your static assets.
-
-The example below shows how you can write a custom Craft plugin that uses the `quiltAssetStaticOutputFilenamePattern` hook to nest static assets under an `images` directory in your build outputs:
-
-```ts
-// quilt.project.ts
-
-import {createProject, quiltApp, createProjectPlugin} from '@quilted/craft';
-
-export default createProject((app) => {
-  app.use(quiltApp());
-  app.use(
-    createProjectPlugin({
-      name: 'MyApp.CustomizeStaticAssetPattern',
-      build({configure}) {
-        configure(({quiltAssetStaticOutputFilenamePattern}) => {
-          quiltAssetStaticOutputFilenamePattern?.(
-            (pattern) => `images/${pattern}`,
-          );
-        });
-      },
-    }),
-  );
-});
-```
+> [!NOTE]
+> Like all of Quilt’s production builds, app builds are powered by [Rollup](https://rollupjs.org). See the [Rollup guide](../../build-tools/rollup.md) for more about `@quilted/rollup`.
 
 ## Browser entrypoint
 
-When you [create an app with Quilt](./TODO), you might be surprised to find that there are no calls to React DOM’s [`createRoot()` or `hydrateRoot()` functions](https://reactjs.org/docs/react-dom-client.html) anywhere in the template code. Instead, Quilt defaults the “entry point” of your application to an `App` component. This is an intentional design decision — Quilt is a [component-focused framework](./TODO), which means that it provides all the capabilities you typically need when building an application as component-friendly APIs.
+The browser entry is the first module that runs in the browser. In the [app templates](../../getting-started.md#app-templates), it’s a `browser.tsx` file that hydrates the HTML your [server](./server.md) rendered:
 
-When you leave this default setup in place, Quilt will automatically create a browser entry for you that will set up a tiny `Quilt` runtime, and render your application into a DOM element with `id="app"`. This automatic browser entry takes into account the version of React you use, and will automatically use hydration when you are also using the [app server](./server.md).
+```tsx title="browser.tsx"
+import './browser.css';
 
-### Replacing the default entrypoint
+import {BrowserApp} from '@quilted/quilt/browser';
 
-The default browser entrypoint is quite simple, and there are many common cases where you may want to customize it. For example, you might want to initialize an error reporting library as early as possible, or you might want to start some workers as your React application boots. You can customize the entry by passing the `browser` option to the `quiltWebApp` plugin in your app’s `quilt.project.ts`. The `browser` option lets you specify an `entry` field, which is a path to a file to use as the browser entrypoint of your application.
+import {BrowserAppContext} from '~/context/browser.ts';
+import {App} from './App.tsx';
 
-As an example, let’s say you want to bootstrap an error reporting library before your application renders. You can do this by providing the `entry` option that points at a file in your application:
+const context = new BrowserAppContext();
+const app = new BrowserApp(<App context={context} />, {context});
 
-```ts
-// quilt.project.ts
-
-import {createProject, quiltApp} from '@quilted/craft';
-
-export default createProject((app) => {
-  app.use(
-    quiltApp({
-      // `entry` is like an import — it is relative to this file
-      browser: {entry: './browser.tsx'},
-    }),
-  );
-});
+await app.hydrate();
 ```
 
-Then, in the referenced file, you can provide all the custom initialization logic, followed by the basic React code required to render your application in the browser:
+`BrowserApp` waits for the `#app` element that the default HTML template renders, then hydrates your app into it with Quilt’s browser context, which powers APIs like [`<Title>`](../../features/html.md) and [`useCookie()`](../../features/http.md). If you don’t need a shared context object, you can use the `hydrate()` function from `@quilted/quilt/browser` instead:
 
-```ts
-// Make sure to include this import if you are using Quilt’s async features
-import {ErrorLogging} from 'my-error-logging-library/browser';
+```tsx title="browser.tsx"
+import {hydrate} from '@quilted/quilt/browser';
 
-// If you are not server rendering, swap this out with `renderRoot` instead
-import {hydrate} from 'preact';
+import App from './App.tsx';
+
+hydrate(<App />);
+```
+
+Because the browser entry is your own code, you can run anything you need before your app renders, like starting an error reporting library or a [web worker](../../features/workers.md):
+
+```tsx title="browser.tsx"
+import {hydrate} from '@quilted/quilt/browser';
+import {ErrorLogging} from 'my-error-logging-library';
 
 import App from './App.tsx';
 
 ErrorLogging.start();
 
-const element = document.querySelector('#app')!;
-
-hydrate(<App />, element);
+hydrate(<App />);
 ```
+
+### How Quilt finds the browser entry
+
+Quilt looks for your browser entry in this order:
+
+1. The `input` of the Rollup configuration, if you set one yourself.
+2. The `browser.entry` option of `quiltApp()`.
+3. The `main` field of your app’s `package.json`, then its `browser` field.
+4. The `exports` field of your app’s `package.json`: either a string, or an object with a `browser`, `source`, `quilt:source`, or `default` condition (at the top level, or under `"."`). The templates use `"exports": {"browser": "./browser.tsx", "server": "./server.tsx"}`.
+5. A file named `browser`, `client`, or `web`, with a `.ts`, `.tsx`, `.mjs`, `.js`, or `.jsx` extension, in your app’s root directory.
+
+```js title="rollup.config.js"
+import {quiltApp} from '@quilted/rollup/app';
+
+export default quiltApp({
+  // Relative to your app's root directory
+  browser: {entry: './my-browser-entry.tsx'},
+});
+```
+
+### The generated browser entry
+
+If Quilt doesn’t find a browser entry, it generates one for you. The generated entry imports your `App` component (the default export of a file named `App`, `app`, or `index`, or the module from the `app` option), and hydrates it into the `#app` element with Preact’s `hydrate()`.
+
+You can customize the generated entry with the `browser.module` option:
+
+```js title="rollup.config.js"
+import {quiltApp} from '@quilted/rollup/app';
+
+export default quiltApp({
+  browser: {
+    module: {
+      // Render instead of hydrating, for apps that aren't server-rendered.
+      hydrate: false,
+      // The element to render into. Defaults to '#app'.
+      selector: '#root',
+    },
+  },
+});
+```
+
+> [!WARNING]
+> The generated entry calls Preact’s `hydrate()` directly, so it doesn’t provide the browser context that Quilt’s HTML and HTTP hooks read from. If your app uses components like `<Title>` and `<Meta>`, or hooks like `useCookie()`, write your own browser entry that uses `hydrate()` or `BrowserApp` from `@quilted/quilt/browser`.
+
+### Additional entries
+
+Some apps need more than one browser entry, like a script that runs inside an iframe, or a small script you want to inline into the HTML. You can declare additional entries with the `browser.entries` option. Keys are prefixed with `./`, like the `exports` field in a `package.json`, and the special `'.'` key replaces the main entry:
+
+```js title="rollup.config.js"
+import {quiltApp} from '@quilted/rollup/app';
+
+export default quiltApp({
+  browser: {
+    entries: {
+      '.': './browser.tsx',
+      './embed': './embed.tsx',
+      // Inlines this entry's content into the asset manifest, so you can render
+      // it as an inline script. Only use this for small files.
+      './inline': {source: './inline.ts', inline: true},
+    },
+  },
+});
+```
+
+Any extra keys in the `exports` field of your app’s `package.json` (other than `"."`) are also built as additional entries.
+
+On the server, ask `BrowserAssets` for the assets of a specific entry by its key:
+
+```tsx title="server.tsx"
+import {Hono} from 'hono';
+import {BrowserAssets} from 'quilt:module/assets';
+
+const app = new Hono();
+const assets = new BrowserAssets();
+
+app.get('/embed', (c) => {
+  // Passing the request lets Quilt pick the right browser build.
+  const {script} = assets.entry({id: './embed', request: c.req.raw});
+
+  return c.html(
+    `<html><body><script type="module" src="${script?.asset.source}"></script></body></html>`,
+  );
+});
+
+export default app;
+```
+
+## Assets
+
+Quilt builds your browser assets into the `build/assets` directory of your app. This includes the bundled JavaScript and CSS for your application, as well as static files, like images, that you import in your code. File names include a content hash, and the [browser target](#browser-targets) they were built for, like `browser.modules.a1b2c3d4.js`.
+
+Quilt also writes a few files you don’t serve to users:
+
+- `build/manifests/` contains the asset manifests that `BrowserAssets` uses on the server. Quilt embeds them into your server build, so you don’t need to deploy them.
+- `build/reports/` contains a [bundle size visualization](../../features/performance.md#analyzing-your-bundles) for each browser build.
+
+We recommend ignoring the `build` directory in version control, so you don’t accidentally commit these files.
+
+### Customizing assets
+
+Pass an `assets` option to `quiltApp()` to customize your browser assets:
+
+| Option      | Description                                                                                                                                                                                                                                     |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `baseURL`   | The URL your assets are served from. Defaults to `'/assets/'`. Set this to a full URL if you host assets on a CDN.                                                                                                                              |
+| `directory` | The directory to write assets to, relative to your app. Defaults to `'build/assets'`.                                                                                                                                                           |
+| `minify`    | Whether to minify JavaScript and CSS. Defaults to `true` for production builds.                                                                                                                                                                 |
+| `inline`    | Whether to inline small static files, like images, into your JavaScript as data URIs instead of emitting separate files. Defaults to `true`, with a limit of 4096 bytes. Pass `false` to turn it off, or `{limit: number}` to change the limit. |
+
+This example serves assets from a CDN, and turns off asset inlining:
+
+```js title="rollup.config.js"
+import {quiltApp} from '@quilted/rollup/app';
+
+export default quiltApp({
+  assets: {
+    baseURL: 'https://my-cdn.com/my-app/assets/',
+    inline: false,
+  },
+});
+```
+
+If you serve assets from your app’s own server, remember to update [`serveStaticAppAssets()`](../../deploy/node.md#serving-browser-assets) to match.
 
 ### Dependency bundles
 
-Quilt creates separate bundles for code in your application that act as global dependencies. You’ll notice this effect in your production application by the names of your JavaScript bundles. Quilt uses the following rules to name your dependency bundles:
+Quilt splits code that acts as a global dependency of your app into separate bundles, so they can be cached independently of your app code. You’ll notice this in the names of your JavaScript files:
 
-- The `framework` bundle contains Quilt and Preact, the code that makes Quilt work
-- The `polyfills` bundle contains any [polyfills that you have enabled](../../features/performance.md#polyfills)
-- The `loader` bundle contains the [System.js loader code](https://github.com/systemjs/systemjs) (only present for browser builds that can’t use native ES modules)
-- `packages` bundles will be created for code in the `packages` directory of your workspace, which is the [default location Quilt puts packages in monorepo workspaces](TODO)
-- `global` bundles will be created for code in the `global` directory of your workspace, which is the [conventional location for code shared across your entire repo](TODO)
-- `shared` bundles will be created for code in the `shared` directory of your app, which is the [conventional location for code shared by multiple features of your app](./conventions.md#shared)
-- The `internals` bundle is used for some internal Quilt dependencies that need to be split into separate bundles
+- The `framework` bundle contains Preact, Quilt, and other core libraries that make Quilt work.
+- The `polyfills` bundle contains any [polyfills](../../features/performance.md#polyfills) your app needs.
+- The `internals` bundle contains a few internal helpers, like Babel’s runtime helpers.
+- `vendor` bundles contain other packages from `node_modules`, named after the package.
+- `packages`, `global`, and `shared` bundles are created for code in directories with those names, inside the directory you run the build from (usually your app’s root directory). A [`shared`](./conventions.md#shared) directory is the conventional location for code used by multiple features of your app.
 
-When using Quilt’s [server rendering](./server.md) and [static rendering](./static.md) features, you won’t need to worry too much about the way these assets are split. These modes automatically include the correct bundles in your HTML, and Quilt will preload the necessary dependency bundles when loading your code at runtime.
-
-### Customizing the browser builds with Craft
-
-Quilt provides fine-grained control over the browser entry through a collection of [Craft hooks](./TODO). The following hooks are available:
-
-- `quiltAppBrowserEntryShouldHydrate`: customizes whether the browser entry should use hydration or rendering to initialize your app. If you provided `browser.entryModule`, this hook is not run, as the `browser.entryModule` is used for rendering logic instead.
-- `quiltAppBrowserEntryCssSelector`: customizes the CSS selector that finds the DOM node your app is rendered into. If you provided `browser.entryModule`, this hook is not run, as the `browser.entryModule` is used for rendering logic instead.
-- `quiltAppBrowserEntryContent`: customizes the full content of the browser entry, after both the `browser` option and the default logic provided by Quilt have been resolved.
-
-The example below shows how you can write a custom Craft plugin that uses the `quiltAppBrowserEntryCssSelector` hook to change just the CSS selector used to target the application:
-
-```ts
-// quilt.project.ts
-
-import {createProject, quiltApp, createProjectPlugin} from '@quilted/craft';
-
-export default createProject((app) => {
-  app.use(quiltApp());
-  app.use(
-    createProjectPlugin({
-      name: 'MyApp.CustomizeSelector',
-      build({configure}) {
-        configure(({quiltAppBrowserEntryCssSelector}) => {
-          quiltAppBrowserEntryCssSelector?.(() => '#root');
-        });
-      },
-    }),
-  );
-});
-```
-
-When Quilt is building the browser version of your app, it sets the `quiltAppBrowser` option to an object that describes the browser build being produced. You can use the presence of this option to perform tooling customizations that only apply to the browser build:
-
-```ts
-// quilt.project.ts
-
-import {createProject, quiltApp, createProjectPlugin} from '@quilted/craft';
-
-export default createProject((app) => {
-  app.use(quiltApp());
-  app.use(
-    createProjectPlugin({
-      name: 'MyApp.CustomizeBuild',
-      build({configure}) {
-        configure(({rollupPlugins}, {quiltAppBrowser}) => {
-          if (!quiltAppBrowser) return;
-
-          rollupPlugins?.(addMyBrowserOnlyRollupPlugins);
-        });
-      },
-    }),
-  );
-});
-```
+When you use Quilt’s [server rendering](./server.md), you don’t need to worry about how these assets are split. The HTML your server renders includes the bundles each page needs, and Quilt preloads the dependencies of [async modules](../../features/async.md) when it loads them.
 
 ## Browser targets
 
-Your application runs in lots of different browsers, with varying sets of supported language features and DOM APIs. Quilt lets you author using any language feature supported by TypeScript, and takes care of building multiple versions of your application for different browser targets.
+Your application runs in lots of different browsers, with varying sets of supported language features and DOM APIs. Quilt lets you author using any language feature supported by TypeScript, and takes care of building multiple versions of your application for different groups of browsers.
 
-Each build intelligently optimizes itself for the target browsers:
+Each build optimizes itself for its target browsers:
 
-- If all browsers in a given target support native ES modules, Quilt will use them (if some browsers in the group don’t support ES modules, Quilt instead uses [System.js](https://github.com/systemjs/systemjs) for loading code)
-- Only the language features that are not supported in your target browsers are compiled (using [@babel/preset-env](https://babeljs.io/docs/en/babel-preset-env))
-- Quilt will conditionally omit [feature polyfills](./TODO) that are fully supported by your target browsers
+- If all browsers in a group support native ES modules, Quilt outputs ES modules. Otherwise, it uses [SystemJS](https://github.com/systemjs/systemjs) to load code.
+- Only the language features that are not supported in the target browsers are compiled.
+- Quilt omits [polyfills](../../features/performance.md#polyfills) for features that all of the target browsers already support.
 
-This process, sometimes called “differential serving”, lets users with more modern browsers receive smaller bundle sizes thanks to fewer features needing transpilation or polyfilling.
+This process, sometimes called “differential serving”, lets users with more modern browsers receive smaller bundles, because less code needs to be transpiled or polyfilled.
 
-By default, Quilt produces three browser builds for your application:
+You choose your browser groups with a [browserslist configuration](https://github.com/browserslist/browserslist). It can go in any of the [supported browserslist configuration files](https://github.com/browserslist/browserslist#config-file), but we recommend putting it in your app’s `package.json`. The app templates use three groups:
 
-- One targeting a wide swath of in-use browsers (excludes IE 11) (`default`)
-- One targeting the browsers that natively support ES modules (`modules`)
-- One targeting the last one version of Chrome, Firefox, Safari, and Edge (`evergreen`)
-
-If you are using [automatic server generation](./server.md) for your application, that server will read the user agent string and select the correct assets to use for each individual request.
-
-You can customize what builds get produced for your application by including a [browserslist configuration](https://github.com/browserslist/browserslist) in your application. This configuration can be placed in any of the [supported browserslist configuration files](https://github.com/browserslist/browserslist#config-file), but we generally recommend putting it in the app’s `package.json`. For example, the following browserslist configuration, placed in your app’s `package.json`, would use the `modules` and `evergreen` targets described above, but would use a default build that includes support for IE 11:
-
-```json
+```json title="package.json"
 {
   "browserslist": {
-    "defaults": ["defaults", "IE 11"],
+    "defaults": ["defaults and not dead"],
     "modules": ["defaults and fully supports es6-module-dynamic-import"],
     "evergreen": [
       "last 1 firefox version",
@@ -233,4 +212,25 @@ You can customize what builds get produced for your application by including a [
 }
 ```
 
-Each named configuration will be turned into a build, with the name being included in the resulting file for easy identification (e.g., `app.evergreen.abc123.js`).
+Quilt produces one browser build for each named group, and includes the group’s name in the build’s file names (for example, `browser.evergreen.a1b2c3d4.js`). The `defaults` group is used as the `default` build. If your browserslist configuration is a plain list of queries, or you don’t have one at all, Quilt produces a single build, without a group name in its file names.
+
+When you use [server rendering](./server.md), `BrowserAssets` reads each request’s `User-Agent` header and picks the build for the smallest group that includes that browser. The group with the widest browser support is the fallback for any browser that doesn’t match another group.
+
+## Customizing the Rollup configuration
+
+`quiltApp()` returns a promise for an array of Rollup configurations: one for each browser build, followed by the [server build](./server.md#adding-rollup-plugins-to-the-server-build). To add plugins to only the browser builds, change those configurations before you export them:
+
+```js title="rollup.config.js"
+import {quiltApp} from '@quilted/rollup/app';
+
+const configs = await quiltApp();
+const browserConfigs = configs.slice(0, -1);
+
+for (const config of browserConfigs) {
+  config.plugins.push(myBrowserOnlyPlugin());
+}
+
+export default configs;
+```
+
+If you need finer control, `@quilted/rollup/app` also exports `quiltAppBrowser()` and `quiltAppServer()`, which create a single browser or server configuration.

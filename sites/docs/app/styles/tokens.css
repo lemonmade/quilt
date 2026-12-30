@@ -1,0 +1,197 @@
+/*
+ * Design tokens. A warm, cream-coloured cotton by day; a deep indigo flannel
+ * by night. Fabrics (`--fabric-*`) are the pastels every quilt block is
+ * pieced from.
+ */
+
+:root {
+  color-scheme: light;
+
+  --font-display: 'Fraunces', ui-serif, Georgia, serif;
+  --font-body:
+    'Nunito Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --background: #fff7ee;
+  --background-deep: #fbeee0;
+  --surface: #fffdf9;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f8efe4;
+  --text: #3a3048;
+  --text-soft: #675c78;
+  --text-faint: #958aa3;
+  --border: #eedfcf;
+  --border-strong: #ddc9b4;
+  --stitch: #c9a9c9;
+
+  --accent: #b64b7d;
+  --accent-strong: #973a66;
+  --accent-soft: #fbe1ea;
+  --link: #8b3fa8;
+  --focus: #9a6bd6;
+
+  --thread: #e58fb0;
+  --needle: #9b93ad;
+
+  --fabric-cream: #fff4e4;
+  --fabric-peach: #ffcfb4;
+  --fabric-rose: #f7b3c8;
+  --fabric-lavender: #cfc1f4;
+  --fabric-mint: #b8e6cc;
+  --fabric-sky: #bcdcf5;
+  --fabric-butter: #fbe4a0;
+  --fabric-sage: #cfe0b4;
+  --fabric-lilac: #e9c4ef;
+  --fabric-dot: rgb(255 255 255 / 0.75);
+  --block-stitch: rgb(110 80 120 / 0.45);
+
+  --stable: #2f8a5b;
+  --stable-soft: #d9f2e3;
+  --pre: #b2731a;
+  --pre-soft: #fcebc9;
+  --compat: #4d72b8;
+  --compat-soft: #dce8fb;
+
+  --code-background: #fffaf3;
+
+  --radius-small: 8px;
+  --radius: 14px;
+  --radius-large: 22px;
+  --shadow-small:
+    0 1px 2px rgb(92 60 80 / 0.06), 0 1px 1px rgb(92 60 80 / 0.04);
+  --shadow:
+    0 1px 2px rgb(92 60 80 / 0.05), 0 6px 18px -6px rgb(92 60 80 / 0.14);
+  --shadow-large:
+    0 2px 4px rgb(92 60 80 / 0.05), 0 22px 48px -14px rgb(92 60 80 / 0.28);
+
+  --texture:
+    radial-gradient(
+      circle at 1px 1px,
+      rgb(150 110 140 / 0.07) 1px,
+      transparent 0
+    ),
+    radial-gradient(
+      circle at 1px 1px,
+      rgb(150 110 140 / 0.05) 1px,
+      transparent 0
+    );
+  --texture-size: 22px 22px, 22px 22px;
+  --texture-position: 0 0, 11px 11px;
+  --display-weight: 650;
+  --display-tracking: -0.015em;
+  --button-text: #fff;
+  --button-shadow:
+    0 1px 0 rgb(255 255 255 / 0.3) inset,
+    0 4px 14px -4px color-mix(in srgb, var(--accent) 60%, transparent);
+
+  --header-height: 64px;
+  --content-width: 1360px;
+  --sidebar-width: 268px;
+  --toc-width: 220px;
+  --prose-width: 46rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --background: #1d1a2c;
+    --background-deep: #17152a;
+    --surface: #252239;
+    --surface-raised: #2c2843;
+    --surface-sunken: #1a1828;
+    --text: #efe7f6;
+    --text-soft: #c1b6d2;
+    --text-faint: #8c82a2;
+    --border: #383353;
+    --border-strong: #4b4569;
+    --stitch: #6c5b8e;
+
+    --accent: #f59cc0;
+    --accent-strong: #ffb9d4;
+    --accent-soft: #432b48;
+    --link: #d7b2ff;
+    --focus: #c4a4ff;
+
+    --thread: #f08fb5;
+    --needle: #a69fc0;
+
+    --fabric-cream: #3a3450;
+    --fabric-peach: #f0b79d;
+    --fabric-rose: #e99ab4;
+    --fabric-lavender: #b4a5e8;
+    --fabric-mint: #93d1b1;
+    --fabric-sky: #9cc5e8;
+    --fabric-butter: #ecd287;
+    --fabric-sage: #b5cc97;
+    --fabric-lilac: #d6a8e0;
+    --fabric-dot: rgb(255 255 255 / 0.28);
+    --block-stitch: rgb(255 255 255 / 0.42);
+
+    --stable: #7fdcaa;
+    --stable-soft: #1f3b31;
+    --pre: #f3c36f;
+    --pre-soft: #3f3220;
+    --compat: #9cbcf5;
+    --compat-soft: #24304a;
+
+    --code-background: #211e33;
+    --button-text: #2b1d33;
+
+    --shadow-small: 0 1px 2px rgb(0 0 0 / 0.3);
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 22px -8px rgb(0 0 0 / 0.5);
+    --shadow-large:
+      0 2px 4px rgb(0 0 0 / 0.25), 0 24px 52px -16px rgb(0 0 0 / 0.65);
+  }
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --background: #1d1a2c;
+  --background-deep: #17152a;
+  --surface: #252239;
+  --surface-raised: #2c2843;
+  --surface-sunken: #1a1828;
+  --text: #efe7f6;
+  --text-soft: #c1b6d2;
+  --text-faint: #8c82a2;
+  --border: #383353;
+  --border-strong: #4b4569;
+  --stitch: #6c5b8e;
+
+  --accent: #f59cc0;
+  --accent-strong: #ffb9d4;
+  --accent-soft: #432b48;
+  --link: #d7b2ff;
+  --focus: #c4a4ff;
+
+  --thread: #f08fb5;
+  --needle: #a69fc0;
+
+  --fabric-cream: #3a3450;
+  --fabric-peach: #f0b79d;
+  --fabric-rose: #e99ab4;
+  --fabric-lavender: #b4a5e8;
+  --fabric-mint: #93d1b1;
+  --fabric-sky: #9cc5e8;
+  --fabric-butter: #ecd287;
+  --fabric-sage: #b5cc97;
+  --fabric-lilac: #d6a8e0;
+  --fabric-dot: rgb(255 255 255 / 0.28);
+  --block-stitch: rgb(255 255 255 / 0.42);
+
+  --stable: #7fdcaa;
+  --stable-soft: #1f3b31;
+  --pre: #f3c36f;
+  --pre-soft: #3f3220;
+  --compat: #9cbcf5;
+  --compat-soft: #24304a;
+
+  --code-background: #211e33;
+  --button-text: #2b1d33;
+
+  --shadow-small: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.25), 0 8px 22px -8px rgb(0 0 0 / 0.5);
+  --shadow-large:
+    0 2px 4px rgb(0 0 0 / 0.25), 0 24px 52px -16px rgb(0 0 0 / 0.65);
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "quilt-docs",
+  "main": "./app/server.tsx",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Hashed JS/CSS from the client build are served straight from Workers
+  // Static Assets; every other path runs the worker, which renders the page.
+  "assets": {
+    "not_found_handling": "none",
+    "run_worker_first": false,
+  },
+  // Served from the free `quilt-docs.<account>.workers.dev` address for now.
+  // Deployed from CI on every push to main (.github/workflows/deploy.yml).
+  "workers_dev": true,
+  "observability": {"enabled": true},
+}

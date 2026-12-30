@@ -1,5 +1,6 @@
 {
   "name": "@quilted/performance",
+  "description": "A tiny, framework-agnostic tracker for navigation timing: start a navigation, end or cancel it, and listen for the finished results.",
   "type": "module",
   "version": "0.2.1",
   "repository": {

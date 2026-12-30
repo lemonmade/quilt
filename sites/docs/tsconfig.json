@@ -1,0 +1,18 @@
+{
+  "extends": "@quilted/typescript/tsconfig.project.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact",
+    "types": ["vite/client", "node"],
+    "rootDir": ".",
+    "paths": {
+      "~/*": ["./app/*"]
+    }
+  },
+  "include": ["app", "tools", "vite.config.ts"],
+  "references": [
+    {
+      "path": "../../packages/quilt"
+    }
+  ]
+}

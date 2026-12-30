@@ -1,19 +1,23 @@
 # Asynchronous code
 
-Most web applications rely heavily on asynchronous code. The most common example is typically data fetching: almost every application will need to load the data needed to render its user interface, and that data is rarely available synchronously. Quilt provides basic utilities for fetching this data asynchronously, giving you deep visibility into the state of your requests and allowing you to cache and refresh data as needed.
+Fetch and cache data with `AsyncAction` and `useAsync()`, and load JavaScript only when you need it with async modules and components that work with server rendering.
 
-On top of these utilities for making fetching data, Quilt also provides a set of utilities that let you control how to load the minimal amount of JavaScript in a performance-sensitive way. These utilities build on powerful JavaScript primitives, like [the dynamic `import()` expression](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) and [`<link rel="modulepreload">](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel/modulepreload), while giving you fine-grained control over what JavaScript is loaded.
+Most web applications rely heavily on asynchronous code. The most common example is data fetching: almost every application needs to load the data it renders, and that data is rarely available synchronously. Quilt provides utilities for fetching data asynchronously, giving you deep visibility into the state of your requests, and letting you cache and refresh data as needed.
+
+Quilt also provides utilities for loading the minimal amount of JavaScript in a performance-sensitive way. They build on powerful JavaScript primitives, like [the dynamic `import()` expression](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) and [`<link rel="modulepreload">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel/modulepreload), while giving you fine-grained control over what JavaScript is loaded.
+
+All of the APIs in this guide are available from `@quilted/quilt/async`, which re-exports [`@quilted/async`](/packages/async) and [`@quilted/preact-async`](/packages/preact-async).
 
 ## Data fetching
 
-On the web, we commonly use the [`fetch()` API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) to load data from a server, and to perform mutations on that data in response to user actions. `fetch()` is a simple and easy-to-use API for accessing asynchronous data, but when building UIs, we often need additional features this API does not natively provide:
+On the web, we commonly use the [`fetch()` API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) to load data from a server, and to perform mutations on that data in response to user actions. `fetch()` is a simple and easy-to-use API, but when building UIs, we often need additional features it doesn’t provide:
 
 - We usually want to synchronously access the data we’ve fetched in the past, without issuing another request.
 - We sometimes have multiple parts of the UI that need the same data, and we want to avoid fetching it multiple times.
-- We need to manually manage state for details about the network request, like the loading state, errors, and the data itself.
+- We need to manage state for details about the network request, like the loading state, errors, and the data itself.
 - We sometimes need to incorporate data other than what we fetch from the server, like local data from various browser APIs.
 
-Quilt offers a wrapper around `fetch()` — or any other asynchronous JavaScript function — that gives you access to these additional features: the `AsyncAction` class.
+Quilt offers a wrapper around `fetch()`, or any other asynchronous JavaScript function, that gives you access to these additional features: the `AsyncAction` class.
 
 ```ts
 import {AsyncAction} from '@quilted/quilt/async';
@@ -27,9 +31,9 @@ const fetchUser = new AsyncAction(async (id: string) => {
 const user = await fetchUser.run('123');
 ```
 
-In the example above, we wrap our asynchronous data fetching function in an `AsyncAction`, and call `run()` to execute the function. This example is no better than just calling the asynchronous function directly, though. The real power comes in with the additional properties `AsyncAction` exposes.
+In the example above, we wrap our data fetching function in an `AsyncAction`, and call `run()` to execute it. This example is no better than calling the function directly, though. The real power comes from the additional properties `AsyncAction` exposes.
 
-For example, we can access the previously fetched data using the `value` and `error` properties. `value` gives us access to the last resolved value from the function (even if it wasn’t the last call to the function), and `error` gives us the error from the last call, if it was rejected.
+For example, `value` gives you the last resolved value of the function, and `error` gives you the error from the last call, if it was rejected. `status` is `'pending'` until the first call finishes, and then `'resolved'` or `'rejected'`.
 
 ```ts
 import {AsyncAction} from '@quilted/quilt/async';
@@ -54,7 +58,7 @@ switch (fetchUser.status) {
 }
 ```
 
-You can call an `AsyncAction` using its `run()` method as many times as you like. The `value` and `error` properties will always reflect the results of the most recent calls. If you want more details about individual calls to the function, `AsyncAction` also provides additional properties for inspecting the last finished call (`AsyncAction.finished`), the currently-running call (`AsyncAction.running`), and the most recent successful call (`AsyncAction.resolved`).
+You can call an `AsyncAction`’s `run()` method as many times as you like. If you want details about individual calls, `AsyncAction` also has properties for the currently-running call (`running`), the last finished call (`finished`), and the most recent successful call (`resolved`):
 
 ```ts
 import {AsyncAction} from '@quilted/quilt/async';
@@ -66,22 +70,25 @@ const fetchUser = new AsyncAction(async (id: string) => {
 await fetchUser.run('123');
 const promise = fetchUser.run('456');
 
-console.log(fetchUser.finished.status); // 'resolved'
-console.log(fetchUser.finished.value); // user for ID '123'
-console.log(fetchUser.finished.input); // '123'
+console.log(fetchUser.finished?.status); // 'resolved'
+console.log(fetchUser.finished?.value); // user for ID '123'
+console.log(fetchUser.finished?.input); // '123'
 
-console.log(fetchUser.running.status); // 'pending'
-console.log(fetchUser.running.input); // '456'
-console.log(fetchUser.finished.value); // undefined, since the call is pending
+console.log(fetchUser.running?.status); // 'pending'
+console.log(fetchUser.running?.input); // '456'
 ```
 
-Only one call to each `AsyncAction` can be running at a time. As additional calls are made, earlier pending calls are cancelled, and will not be moved to the `finished` property even if the call completes. You can handle this cancellation in your asynchronous function using the `AbortSignal` `signal` option passed in automatically by `AsyncAction`:
+By default, `value` keeps returning the last resolved value while a new call is running, or after a later call fails. Pass `staleWhileRevalidate: false` or `staleIfError: false` as the second argument to the `AsyncAction` constructor to change this behavior.
+
+`run()` skips calling the function again if the input hasn’t changed since the last successful call, and returns the previous promise instead. Pass `{force: true}` to run it anyway, or call `rerun()` to run it again with the last input.
+
+Only one call to each `AsyncAction` can be running at a time. When you start a new call, the earlier pending call is aborted, and it won’t become the `finished` call even if it completes. You can handle this cancellation in your function using the `signal` option, an [`AbortSignal`](https://developer.mozilla.org/en-US/docs/Web/API/AbortSignal) that `AsyncAction` passes in automatically:
 
 ```ts
 import {AsyncAction} from '@quilted/quilt/async';
 
 const fetchUser = new AsyncAction(async (id: string, {signal}) => {
-  // Pass `signal` through to `fetch()`, so we will cancel the request
+  // Pass `signal` through to `fetch()`, so we cancel the request
   // if this call is aborted.
   const response = await fetch(`/users/${id}`, {signal});
   const user = await response.json();
@@ -89,7 +96,7 @@ const fetchUser = new AsyncAction(async (id: string, {signal}) => {
 });
 ```
 
-You can also manually cancel an in-flight action yourself. This can be done either by passing a `signal` into the `run()` method, or by calling the `abort()` method on an individual call:
+You can also cancel an in-flight call yourself, either by passing a `signal` to `run()`, or by calling the `abort()` method on the running call:
 
 ```ts
 import {AsyncAction} from '@quilted/quilt/async';
@@ -98,32 +105,36 @@ const fetchUser = new AsyncAction(async (id: string) => {
   /* see above */
 });
 
-// Manually `abort`ing the call
-
-const promise = fetchUser.run('123');
-const running = fetchUser.running; // also available as `promise.source`
-
-running.abort();
+// Aborting the running call directly
+fetchUser.run('123');
+fetchUser.running?.abort();
 
 // Or, passing a signal in
-
 const controller = new AbortController();
-const promise = fetchUser.run('456', {signal: controller.signal});
-
+fetchUser.run('456', {signal: controller.signal});
 controller.abort();
+```
+
+The `signal` option is joined by a `yield()` function, which you can call to publish intermediate values before your function finishes. Each call updates the action’s `value`:
+
+```ts
+import {AsyncAction} from '@quilted/quilt/async';
+
+const search = new AsyncAction(async (query: string, {yield: publish}) => {
+  publish(await searchLocalCache(query));
+  return await searchServer(query);
+});
 ```
 
 ### Data fetching in Preact
 
-The `AsyncAction` class has one special feature we haven’t mentioned yet: all of its properties are backed by [signals](https://preactjs.com/guide/v10/signals/). That means that any Preact component can create an `AsyncAction`, and then use the properties of the action to automatically re-render when the state of the action changes.
-
-In the example below, we create an `AsyncAction`, and force it to run when the component mounts. We use the `value` and `error` properties, documented above, to read and subscribe to the state of this action that we care about.
+All of `AsyncAction`’s properties are backed by [signals](../integrations/preact-signals.md). That means any Preact component that reads them automatically re-renders when the state of the action changes:
 
 ```tsx
 import {useMemo, useEffect} from 'preact/hooks';
 import {AsyncAction} from '@quilted/quilt/async';
 
-export function App() {
+export function UserDetails() {
   const fetchUser = useMemo(
     () =>
       new AsyncAction(async (id: string) => {
@@ -136,77 +147,78 @@ export function App() {
 
   useEffect(() => {
     fetchUser.run('1');
-    return () => fetchUser.abort();
-  });
+    return () => fetchUser.running?.abort();
+  }, [fetchUser]);
 
   if (fetchUser.value) {
     return <div>User: {fetchUser.value.name}</div>;
   }
 
   if (fetchUser.error) {
-    return <div>Error: {fetchUser.error.message}</div>;
+    return <div>Error: {String(fetchUser.error)}</div>;
   }
 
   return <div>Loading...</div>;
 }
 ```
 
-This is handy, but you often want to cache asynchronous calls, so that multiple components — or the same component, rendering multiple times — can reuse previous results. Quilt provides an `AsyncActionCache` class that adds this capability to `AsyncAction`.
-
-A simple application might create an `AsyncActionCache` instance for the entire app, and use its `create()` method directly to create and cache an `AsyncAction` for future use. You’ll need to provide a key for the cache, and a function that will create the `AsyncAction` when it is not already in the cache.
+This is handy, but you often want to cache asynchronous calls, so that multiple components (or the same component, rendering multiple times) can reuse previous results. Quilt provides an `AsyncActionCache` class for this. Its `create()` method takes a function that creates an `AsyncAction`, and a `key`. It returns the cached action for that key, or creates and caches a new one:
 
 ```tsx
 import {useMemo, useEffect} from 'preact/hooks';
 import {AsyncAction, AsyncActionCache} from '@quilted/quilt/async';
 
-// If using server-rendering, you’ll want to create a new cache for each request
-// that can be passed to the Preact app. We’ll show an example of how to do this
-// in the next example.
+// If you're server rendering, create a new cache for each request instead.
+// The next example shows how.
 const cache = new AsyncActionCache();
 
-export function App() {
-  const fetchUser = useMemo(() => {
-    const action = cache.create(
-      () =>
-        new AsyncAction(async (id: string) => {
-          const response = await fetch(`/users/${id}`);
-          const user = await response.json();
-          return user;
-        }),
-      {key: 'user'},
-    );
-  }, []);
+export function UserDetails() {
+  const fetchUser = useMemo(
+    () =>
+      cache.create(
+        (cached) =>
+          new AsyncAction(
+            async (id: string) => {
+              const response = await fetch(`/users/${id}`);
+              const user = await response.json();
+              return user;
+            },
+            {cached},
+          ),
+        {key: 'user'},
+      ),
+    [],
+  );
 
   useEffect(() => {
     fetchUser.run('1');
-    return () => fetchUser.running?.abort();
-  });
+  }, [fetchUser]);
 
-  if (fetchUser.value) {
-    return <div>User: {fetchUser.value.name}</div>;
-  }
-
-  if (fetchUser.error) {
-    return <div>Error: {fetchUser.error.message}</div>;
-  }
-
-  return <div>Loading...</div>;
+  // ...render the same way as the previous example
 }
 ```
 
-Using an `AsyncAction` directly can be handy, but it can also feel a little overwhelming — there’s a lot for you to remember to do on your own. You need to grab an `AsyncActionCache`, if you’ve got one, create the `AsyncAction`, and run the action at the appropriate time (including when any input to the function changes). You likely also want to cancel the active request if the component unmounts. If you want the data to be fetched during server rendering, you’d need to build on the above examples by suspending while the initial data is being fetched, and communicating the cache of results from the server to the client.
+The `cached` argument contains a previous result for this key, if the cache was created with serialized results (for example, results serialized during server rendering). Passing it to the `AsyncAction` lets the action start out already resolved.
 
-To make this process easier, Quilt provides a handy `useAsync()` hook. This hook takes an async function to run and some details about how to cache the result. It will create and return an `AsyncAction` for you to use, as shown above, but provides smart default behavior. It will suspend if the `AsyncAction` has not yet run, and use a cache passed to `QuiltFrameworkContext` via its `async` prop. `QuiltFrameworkContext` takes care of serializing the cache from the server to the client, so that client-side rendering can pick up right where the server left off.
+`AsyncActionCache` also has methods to look up and invalidate cached actions: `get(key)` and `has(key)` find an action by key, and `find()`, `filter()`, and `delete()` accept a `key`, a list of `tags`, or a predicate function.
+
+### The `useAsync()` hook
+
+Using an `AsyncAction` directly can feel like a lot of work. You need to grab the cache, create the action, run it at the right times (including when its input changes), and cancel it when the component unmounts. If you want the data to be fetched during server rendering, you also need to suspend while it loads, and send the results from the server to the browser.
+
+The `useAsync()` hook does all of this for you. It takes an async function and some details about how to cache the result, and returns a cached `AsyncAction`. While the action hasn’t finished its first run, the hook suspends, so you can show a loading state with a `Suspense` boundary. The hook caches the action in the `AsyncActionCache` you pass to `QuiltFrameworkContext` with its `async` prop:
 
 ```tsx
-import {Suspense} from ‘preact/compat’;
-import {useAsync, AsyncActionCache} from ‘@quilted/quilt/async’;
-import {QuiltFrameworkContext} from ‘@quilted/quilt/context’;
+import {useMemo} from 'preact/hooks';
+import {Suspense} from 'preact/compat';
+import {useAsync, AsyncActionCache} from '@quilted/quilt/async';
+import {QuiltFrameworkContext} from '@quilted/quilt/context';
 
-// We’ll need to pass a `cache` prop to our app in both our browser and server
-// entrypoints. In a Quilt app, these are typically the `browser.tsx` and `server.tsx`
-// files, respectively.
-export function App({cache}: {cache: AsyncActionCache}) {
+export function App() {
+  // Creates a new cache for each render of the app on the server, and a
+  // single cache in the browser.
+  const cache = useMemo(() => new AsyncActionCache(), []);
+
   return (
     <QuiltFrameworkContext async={{cache}}>
       <Suspense fallback="Loading...">
@@ -219,7 +231,7 @@ export function App({cache}: {cache: AsyncActionCache}) {
 function UserDetails() {
   const fetchUser = useAsync(
     async (id: string) => {
-      const response = await fetch(`/users/${id}`);
+      const response = await fetch(`https://example.com/users/${id}`);
       const user = await response.json();
       return user;
     },
@@ -229,94 +241,153 @@ function UserDetails() {
     },
   );
 
-  // We don’t need to manually run the action — that’s all handled by the hook!
-  // Because the hook defaults to suspending when there have been no results, we
-  // can also remove any handling of the `pending` state.
+  // We don't need to run the action ourselves, the hook does that. Because
+  // the hook suspends until there is a result, we also don't need to handle
+  // the initial pending state.
 
   if (fetchUser.value) {
     return <div>User: {fetchUser.value.name}</div>;
   }
 
-  return <div>Error: {fetchUser.error.message}</div>;
+  return <div>Error: {String(fetchUser.error)}</div>;
 }
 ```
 
-In the example above, we have a constant input to the function — our `'1'` string, which gets passed to our async function. We can cause this action to re-run by changing the `input` option to the `useAsync` hook, or by providing a signal as the `input` option instead:
+During server rendering, `QuiltFrameworkContext` serializes the results in the cache into the HTML document, under the name `quilt:async`. To use those results in the browser instead of fetching the data again, restore them into your browser’s cache with the `useAsyncActionCacheSerialization()` hook, before any component calls `useAsync()`:
 
 ```tsx
-import {Suspense} from 'preact/compat';
-import {useSignal} from '@quilted/quilt/signals';
-import {useAsync, AsyncActionCache} from ‘@quilted/quilt/async’;
-import {QuiltFrameworkContext} from ‘@quilted/quilt/context’;
+import {useMemo} from 'preact/hooks';
+import {
+  AsyncActionCache,
+  useAsyncActionCacheSerialization,
+} from '@quilted/quilt/async';
 
-// We’ll need to pass a `cache` prop to our app in both our browser and server
-// entrypoints. In a Quilt app, these are typically the `browser.tsx` and `server.tsx`
-// files, respectively.
-export function App({cache}: {cache: AsyncActionCache}) {
-  const user = useSignal(‘1’);
+export function App() {
+  const cache = useMemo(() => new AsyncActionCache(), []);
+  useAsyncActionCacheSerialization(cache, {name: 'quilt:async'});
 
-  return (
-    <QuiltFrameworkContext async={{cache}}>
-      <Suspense fallback="Loading...">
-        <UserDetails
-          user={user}
-          onNextUser={() => {
-            const current = Number.parseInt(user.value, 10);
-            user.value = String(current + 1);
-          }}
-        />
-      </Suspense>
-    </QuiltFrameworkContext>
-  );
-}
-
-function UserDetails({user, onNextUser}) {
-  const fetchUser = useAsync(
-    async (id: string) => {
-      const response = await fetch(`/users/${id}`);
-      const user = await response.json();
-      return user;
-    },
-    {
-      key: 'user',
-      // When this signal changes, the action will re-run
-      input: user,
-    },
-  );
-
-  if (fetchUser.value) {
-    return (
-      <div>
-        User: {fetchUser.value.name}{' '}
-        <button onClick={onNextUser}>Next user</button>
-        {/* we can use the `running` field to get access to each new call to the async function */}
-        {fetchUser.running ? (
-          <div>Fetching user with input: {fetchUser.running.input}</div>
-        ) : null}
-      </div>
-    );
-  }
-
-  return <div>Error: {fetchUser.error.message}</div>;
+  // ...render `QuiltFrameworkContext` as above
 }
 ```
 
-In addition to specifying the async function, input, and cache key, `useAsync` hook also takes a number of additional options for customizing the behavior of the action:
+> [!WARNING]
+> On the server, `fetch()` needs a full URL. Build one from the current request, for example with `new URL('/users/1', useBrowserRequest().url)`, using the [`useBrowserRequest()`](./http.md#reading-cookies-and-other-request-headers) hook.
 
-- `active`: indicates whether the action should be run. If set to `false`, you will be responsible for manually running the action using the `run()` method on the returned `AsyncAction` instance. This value can be either a boolean, or a signal that contains a boolean. Defaults to `true`.
-- `suspend`: configures whether the hook will suspend while the first run of this async action is running. If `true`, the hook will suspend until the action has resolved or rejected. If `false`, the hook will not suspend, and you will need to handle the `pending` state yourself. Defaults to `true`.
-- `cache`: configures whether the action should be cached. If `true`, the default cache from a surrounding `QuiltFrameworkContext` will be used. If `false`, the action will not be cached. Alternatively, you can pass an `AsyncActionCache` instance to use a specific cache.
-- `signal`: an `AbortSignal` that can be used to cancel the action.
-- `tags`: an array of strings to include as metadata on a cached `AsyncAction`. These `tags` can be searched for with the `AsyncActionCache`’s `find()`, `filter()`, and `delete()` methods.
+The action re-runs whenever its `input` changes. You can also pass a signal as the `input`, and the action re-runs when the signal’s value changes, without re-rendering the component:
+
+```tsx
+import {useSignal} from '@quilted/quilt/signals';
+import {useAsync} from '@quilted/quilt/async';
+
+function UserDetails() {
+  const userID = useSignal('1');
+
+  const fetchUser = useAsync(
+    async (id: string) => {
+      const response = await fetch(`https://example.com/users/${id}`);
+      return response.json();
+    },
+    {key: 'user', input: userID},
+  );
+
+  return (
+    <div>
+      User: {fetchUser.value?.name}{' '}
+      <button onClick={() => (userID.value = String(Number(userID.value) + 1))}>
+        Next user
+      </button>
+      {/* `running` gives you access to each new call */}
+      {fetchUser.running ? (
+        <div>Fetching user {fetchUser.running.input}</div>
+      ) : null}
+    </div>
+  );
+}
+```
+
+In addition to the async function, `input`, and `key`, `useAsync()` accepts these options:
+
+- `active`: whether the action should run. If `false`, you are responsible for running the action yourself, with the `run()` method of the returned `AsyncAction`. This can be a boolean, or a signal containing a boolean. Defaults to `true`.
+- `suspend`: whether the hook suspends while the first run of the action is in progress. If `false`, the hook doesn’t suspend, and you need to handle the `pending` state yourself. Defaults to `true`.
+- `cache`: which cache to use. `true` (the default) uses the cache from `QuiltFrameworkContext`, and throws an error if there isn’t one. Pass an `AsyncActionCache` to use a specific cache, or `false` to skip caching.
+- `tags`: an array of strings stored on the cached action. You can search for these tags with the cache’s `find()`, `filter()`, and `delete()` methods.
+- `signal`: an `AbortSignal` that cancels the action.
+
+You can also pass an existing `AsyncAction` to `useAsync()` instead of a function. The hook runs and suspends on that action, using the `input`, `active`, `suspend`, and `signal` options.
+
+### Retrying and refreshing data
+
+`useAsyncRetry()` re-runs an action when it fails. It retries up to three times by default, which you can change with the `limit` option:
+
+```tsx
+import {useAsync, useAsyncRetry} from '@quilted/quilt/async';
+
+function Data() {
+  const fetched = useAsync(fetchData, {key: 'data'});
+  useAsyncRetry(fetched, {limit: 5});
+
+  // ...
+}
+```
+
+`useAsyncCacheControl()` re-runs an action once its result is older than `maxAge`, in milliseconds:
+
+```tsx
+import {useAsync, useAsyncCacheControl} from '@quilted/quilt/async';
+
+function Data() {
+  const fetched = useAsync(fetchData, {key: 'data'});
+  useAsyncCacheControl(fetched, {maxAge: 60_000});
+
+  // ...
+}
+```
+
+### Mutations
+
+For actions that only run in response to user events, like submitting a form, use `useAsyncMutation()`. It returns an `AsyncAction` that never runs on its own, so you call `run()` yourself:
+
+```tsx
+import {useAsyncMutation} from '@quilted/quilt/async';
+
+function NewsletterForm() {
+  const subscribe = useAsyncMutation(async (email: string) => {
+    const response = await fetch('/api/subscribe', {
+      method: 'POST',
+      body: JSON.stringify({email}),
+    });
+
+    if (!response.ok) throw new Error('Could not subscribe');
+  });
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        subscribe.run(String(data.get('email')));
+      }}
+    >
+      <input name="email" type="email" />
+      <button disabled={subscribe.isRunning}>Subscribe</button>
+      {subscribe.status === 'resolved' && <p>Thanks for subscribing!</p>}
+    </form>
+  );
+}
+```
+
+### Loading data for routes
+
+If your data belongs to a page of your app, consider loading it with a [route `load` function](./routing.md#loading-data-for-a-route) instead. Route loaders start as soon as the route matches, in parallel with loading the page’s code, and their results are serialized from the server to the browser for you.
 
 ## Asynchronous modules
 
-If you’re using Quilt to write a backend server, a package, or a simple application, you may not need any of the utilities described below. When you have a large chunk of code that you only conditionally need to load, or that you can delay the loading of until a later time, a standard dynamic `import()` expression may be all you need:
+If you’re using Quilt to write a backend server, a package, or a simple application, you may not need any of the utilities described below. When you have a large chunk of code that you only conditionally need, or can delay loading until later, a standard dynamic `import()` expression may be all you need:
 
 ```ts
-// In this example, we’ve got some analytics code that can run asynchronously.
-// Unless this is part of a web application where the code must be more eagerly
-// loaded, we can use a standard dynamic `import()`.
+// We've got some analytics code that can run asynchronously. Unless this is
+// part of a web application where the code must be more eagerly loaded, we
+// can use a standard dynamic `import()`.
 export async function loadAnalyticsLazily() {
   const [analytics1, analytics2] = await Promise.all([
     import('./large-analytics-file-1.ts'),
@@ -327,21 +398,19 @@ export async function loadAnalyticsLazily() {
 }
 ```
 
-Quilt provides plugins for [Rollup](/packages/rollup/) and [Vite](/packages/vite/), and both tools will default to treating dynamic imports as bundle “split points” in any assets built from the project.
+Quilt’s [Rollup](../build-tools/rollup.md) and [Vite](../build-tools/vite.md) plugins treat dynamic imports as bundle “split points”, so each imported module gets its own file.
 
-Dynamic imports are handy, but in the context of a server-rendered web application, they can be a little dangerous. You’ll often use dynamic imports on the client, but without taking care, you may create expensive network waterfalls by doing so, since code only starts loading after earlier code that depends on it has downloaded and executed. On slow network connections, these waterfalls can severely degrade the user experience.
+Dynamic imports are handy, but in a server-rendered web application, they can be a little dangerous. Code only starts loading after the code that imports it has downloaded and run, which can create expensive network waterfalls. On slow network connections, these waterfalls can severely degrade the user experience.
 
-Quilt provides a helpful extension to the basic dynamic import to help you improve the performance of splitting a web application up: `AsyncModule`.
+Quilt provides an extension of the dynamic import to help you split up a web application without these waterfalls: `AsyncModule`.
 
-```tsx
-// app.ts
-
+```ts title="app.ts"
 import {AsyncModule} from '@quilted/quilt/async';
 
 const myModule = new AsyncModule(() => import('./my-expensive-module.ts'));
+```
 
-// my-expensive-module.ts
-
+```ts title="my-expensive-module.ts"
 import expensiveDependency from 'expensive-dependency';
 
 export function getContent() {
@@ -349,22 +418,27 @@ export function getContent() {
 }
 ```
 
-The `AsyncModule` class wraps around a dynamic import, and integrates with Quilt’s [server-rendering utilities](/documentation/features/server-rendering.md) to allow async modules to be included in server-rendered HTML content, either as full-blown script tags or using [`<link rel="modulepreload">](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel/modulepreload). This class also caches the loaded module, and gives you a collection of [signals](https://preactjs.com/guide/v10/signals/) for inspecting the loading state of the module.
+`AsyncModule` wraps a dynamic import, and integrates with Quilt’s [server rendering](./server-rendering.md), so that async modules your app uses are included in the server-rendered HTML, either as script tags or as [`<link rel="modulepreload">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel/modulepreload) tags. The class also caches the loaded module, and gives you [signals](../integrations/preact-signals.md) for inspecting its loading state.
 
-If a module has already been loaded, it will be available through the `module` property of the `AsyncModule` class. If it hasn’t been loaded, you can run the dynamic import callback you passed in the constructor by calling the `load()` method:
+> [!NOTE]
+> Quilt’s build tools give each `AsyncModule` and `AsyncComponent` an ID, which the server uses to find the module’s assets. This only works when you import `AsyncModule` or `AsyncComponent` from `@quilted/quilt/async`, `@quilted/async`, or `@quilted/preact-async`, and pass the dynamic `import()` directly to it.
 
-```tsx
+If a module has already been loaded, it’s available on the `module` property. If it hasn’t, call the `load()` method to run the dynamic import:
+
+```ts
 import {AsyncModule} from '@quilted/quilt/async';
 
 const myModule = new AsyncModule(() => import('./my-expensive-module.ts'));
 
-// `module` can be `undefined`, if the module has not loaded yet
+// `module` is `undefined` if the module has not loaded yet
 const resolvedModule = myModule.module ?? (await myModule.load());
 ```
 
-The `AsyncModule` class can be useful in any JavaScript context, but Quilt offers some extra goodies for using these instances in a Preact application. Quilt provides a `useAsyncModule()` hook that will [suspend](https://preactjs.com/guide/v10/switching-to-preact/#suspense-experimental) while the module is loading, allowing you to seamlessly incorporate the the loading of these async modules into your React components.
+The `status` (`'pending'`, `'resolved'`, or `'rejected'`), `isLoading`, and `error` properties describe the module’s loading state.
 
-When you use Quilt’s [Rollup and Vite plugins for building your server](/documentation/projects/apps/server.md), Quilt will automatically include any JavaScript and CSS assets for modules you pass to `useAsyncModule()` in the HTML response, so that they are loaded early by the browser, and not just when the client detects that the module is needed.
+The `AsyncModule` class can be useful in any JavaScript context, but Quilt offers some extra goodies for using it in a Preact application. The `useAsyncModule()` hook [suspends](https://preactjs.com/guide/v10/switching-to-preact/#suspense) while the module is loading, so you can seamlessly use async modules in your components.
+
+During server rendering, Quilt includes the JavaScript and CSS for modules you pass to `useAsyncModule()` in the HTML response, so the browser starts loading them right away, instead of only when your app discovers it needs them.
 
 ```tsx
 import {AsyncModule, useAsyncModule} from '@quilted/quilt/async';
@@ -372,14 +446,14 @@ import {AsyncModule, useAsyncModule} from '@quilted/quilt/async';
 const myModule = new AsyncModule(() => import('./my-expensive-module.ts'));
 
 export function App() {
-  const {getContent} = useAsyncModule(myModule).module;
+  const {getContent} = useAsyncModule(myModule).module!;
   return <>Content: {getContent()}</>;
 }
 ```
 
 ### Deferring asynchronous modules
 
-`useAsyncModule()` also accepts a `defer` option. When set to `true`, the hook will _not_ suspend, and you can instead use the module’s `load()` method to manually load it later on. The async module’s `module`, `status`, and `isLoading` properties can be used to inspect the module’s state as it is loaded. These properties are all backed by signals, so any component that reads them will automatically re-render when the module’s loading state changes.
+`useAsyncModule()` also accepts a `defer` option. When set to `true`, the hook does _not_ suspend, and you can use the module’s `load()` method to load it later. The module’s `module`, `status`, and `isLoading` properties are backed by signals, so any component that reads them re-renders when the module’s loading state changes.
 
 ```tsx
 import {AsyncModule, useAsyncModule} from '@quilted/quilt/async';
@@ -400,7 +474,7 @@ export function App() {
 }
 ```
 
-If you have an async module you know you are likely to use in the future, you can add basic preloading for that module’s assets using the `useAsyncModulePreload()` hook. During server-side rendering, this hook will add `<link>` tags to preload the assets. During client-side rendering, this hook will load the module in an effect.
+If you know you’re likely to need an async module later, use the `useAsyncModulePreload()` hook. During server rendering, it adds `<link>` tags to preload the module’s assets. In the browser, it loads the module in an effect.
 
 ```tsx
 import {AsyncModule, useAsyncModulePreload} from '@quilted/quilt/async';
@@ -418,11 +492,9 @@ export function App() {
 
 ## Asynchronous components
 
-We haven’t talked much about what kind of code you load dynamically with an `AsyncModule`, and by default, you can include any code that your bundler knows how to convert into a JavaScript module. You might put an expensive NPM dependency in this module, or analytics code that you can safely defer until later.
+You can put any code your bundler can turn into a JavaScript module in an `AsyncModule`: an expensive npm dependency, or analytics code you can safely defer until later.
 
-Another common use of these “asynchronous modules” is code that you only need to use conditionally. Perhaps you have a large feature that not all users of your application have access to, or you are experimenting with multiple variations of a particular page.
-
-In a Preact application, we often represent these kind of conditionally-rendered bits of UI as components — when a bit of data is true, we show a component, and when it is false, we don’t.
+Another common use of async modules is code that you only need conditionally. Perhaps you have a large feature that not all users of your application have access to, or you are experimenting with multiple variations of a page. In a Preact application, we often represent these conditionally-rendered bits of UI as components:
 
 ```tsx
 function OrderDetails() {
@@ -436,9 +508,9 @@ function Returns() {
 }
 ```
 
-In the example above, the `Returns` component will be loaded on the page, even if it’s never used. This might not be a problem when the conditionally-rendered components are small, but as an app grows, many parts often become unnecessary for any given user. In these cases, you could save a lot of bandwidth — and initial execution time — if you split the conditionally-rendered code into a dedicated bundle, and loaded it only when needed.
+In the example above, the code for the `Returns` component is loaded on the page, even if it’s never used. This might not be a problem when the conditionally-rendered components are small, but as an app grows, many parts often become unnecessary for any given user. You can save a lot of bandwidth and initial execution time by splitting the conditionally-rendered code into a dedicated bundle, and loading it only when needed.
 
-Quilt offers a powerful way to dynamically load parts of your Preact application, and it does so using a concept we call “asynchronous components”. Asynchronous components are just asynchronous modules that have a default export of a React component, which Quilt then lets you render using the `AsyncComponent` component:
+Quilt does this with “asynchronous components”. An asynchronous component is an async module whose default export is a component. You can render it with the `AsyncComponent` component:
 
 ```tsx
 import {AsyncModule, AsyncComponent} from '@quilted/quilt/async';
@@ -454,17 +526,17 @@ function OrderDetails() {
     <>There’s nothing for you to do.</>
   );
 }
+```
 
-// Returns.tsx
-
+```tsx title="Returns.tsx"
 export default function Returns() {
   // ...
 }
 ```
 
-When the application is server-rendered, the JavaScript and CSS needed for the component will be included in the initial HTML document. When the component renders on the client, its code will be fetched when the component is rendered (but, if the component was server-rendered, its code may have already loaded by the time it is needed). In all cases, users without the returns feature never get the code for it.
+When the application is server-rendered, the JavaScript and CSS for the component are included in the initial HTML document. In the browser, the component’s code is fetched when it renders (but if it was server-rendered, its code may have already loaded by then). Either way, users without the returns feature never download its code.
 
-Like `useAsyncModule()`, `AsyncComponent` uses suspense to indicate when the module has not yet been loaded. You can include a `Suspense` component to provide a loading state while the component is being fetched:
+Like `useAsyncModule()`, `AsyncComponent` suspends while the module loads. You can wrap it in a `Suspense` component to show a loading state:
 
 ```tsx
 import {Suspense} from 'preact/compat';
@@ -483,62 +555,27 @@ function OrderDetails() {
     <>There’s nothing for you to do.</>
   );
 }
-
-function LoadingUI() {
-  // ...
-}
 ```
 
-Using suspense in this way has an extra benefit for server-rendered code: Preact will preserve server-rendered markup while async components are being loaded on the client, allowing each async component to hydrate independently. This pattern is sometimes referred to as “partial hydration” or “islands of interactivity”, and it can help make your server-rendered application responsive to user input more quickly.
+Using suspense this way has an extra benefit for server-rendered apps: Preact preserves the server-rendered markup while async components load in the browser, so each async component can hydrate independently. This pattern is sometimes called “partial hydration” or “islands of interactivity”, and it can help your app respond to user input sooner.
 
-Because providing a loading UI is so common, `AsyncComponent` accepts a `renderLoading` property that will render the `Suspense` component for you:
+Because a loading UI is so common, `AsyncComponent` accepts a `renderLoading` prop that renders the `Suspense` boundary for you:
 
 ```tsx
-import {AsyncModule, AsyncComponent} from '@quilted/quilt/async';
-
-const returnsModule = new AsyncModule(() => import('./Returns.tsx'));
-
-function OrderDetails() {
-  const hasReturnsFeature = useFeatureIsEnabled('returns');
-
-  return hasReturnsFeature ? (
-    <AsyncComponent module={returnsModule} renderLoading={<LoadingUI />} />
-  ) : (
-    <>There’s nothing for you to do.</>
-  );
-}
+<AsyncComponent module={returnsModule} renderLoading={<LoadingUI />} />
 ```
 
-If your asynchronous component has properties, you can pass them through using `AsyncComponent.props`:
+If your async component has props, pass them with the `props` prop:
 
 ```tsx
-import {AsyncModule, AsyncComponent} from '@quilted/quilt/async';
-
-const returnsModule = new AsyncModule(() => import('./Returns.tsx'));
-
-function OrderDetails() {
-  const data = useData();
-  const hasReturnsFeature = useFeatureIsEnabled('returns');
-
-  return hasReturnsFeature ? (
-    <AsyncComponent
-      module={returnsModule}
-      renderLoading={<LoadingUI />}
-      props={{returns: data.returns}}
-    />
-  ) : (
-    <>There’s nothing for you to do.</>
-  );
-}
-
-// Returns.tsx
-
-export default function Returns({returns}) {
-  // ...
-}
+<AsyncComponent
+  module={returnsModule}
+  renderLoading={<LoadingUI />}
+  props={{returns: data.returns}}
+/>
 ```
 
-The `AsyncComponent` component can be a little tricky to wrap your head around, especially when you use many of its properties, or when the component it wraps itself has many properties. Quilt provides the `AsyncComponent.from()` helper to you create a simple wrapper component around an asynchronous module that you can use identically to the “real” component. `AsyncComponent.from()` lets you define the loading state and other properties of `AsyncComponent` in the second argument to the function, so you can provide a consistent set of properties even if the asynchronous component is rendered in multiple spots. For added convenience, `AsyncComponent.from()` accepts a dynamic import function directly, so you don’t need to construct an `AsyncModule` instance.
+Using `AsyncComponent` directly can get a little awkward. The `AsyncComponent.from()` helper creates a component that wraps an async module, which you can use just like the “real” component. It accepts the same options as `AsyncComponent` in its second argument, so you get consistent loading behavior wherever you render it. It also accepts a dynamic import function directly, so you don’t need to create an `AsyncModule` yourself:
 
 ```tsx
 import {AsyncComponent} from '@quilted/quilt/async';
@@ -552,47 +589,49 @@ function OrderDetails() {
   const hasReturnsFeature = useFeatureIsEnabled('returns');
 
   return hasReturnsFeature ? (
-    <Returns data={data.returns} />
+    <Returns returns={data.returns} />
   ) : (
     <>There’s nothing for you to do.</>
   );
 }
 ```
 
-This `AsyncComponent.from()` format is preferred, and is used in all the [Quilt application templates](/documentation/getting-started.md#app-templates).
+The component `AsyncComponent.from()` returns also has a `load()` method that loads its code, a `module` property with the underlying `AsyncModule`, and a `Preload` component (see [below](#deferring-asynchronous-components)). The `AsyncComponent.from()` format is preferred, and is used in all the [Quilt app templates](../getting-started.md#app-templates).
 
 ### Deferring asynchronous components
 
-Like asynchronous modules, asynchronous components let you take more fine-grained control of when assets are loaded. One particularly useful trick is to defer the loading of a component’s JavaScript until you’re sure all the higher-priority work has finished. You may do this with a component that will render low on the page, or for a part of the page with infrequently-used functionality.
+Like async modules, async components let you take fine-grained control of when their assets load. One useful trick is to defer loading a component’s JavaScript until higher-priority work has finished. You might do this for a component low on the page, or for a part of the page with infrequently-used functionality.
 
-To accomplish this, Quilt let’s you specify how the client will render, both on the client and server. If we want to delay when the code for a component is loaded on the client, we can pass the `client: 'defer'` option to our asynchronous component. This will tell the async component to suspend, but not to load the JavaScript for the component immediately. Instead, you are in control of when the JavaScript loads, by calling the asynchronous component’s `load()` method. In the example below, we show delay loading the component until the browser is idle.
+Two options control this:
+
+- `server`: whether the component is rendered during server rendering. Defaults to `true`. When `false`, the server renders the `renderLoading` content instead, and the component only renders in the browser after hydration.
+- `client`: how the component behaves in the browser. `true` (the default) loads its code and renders it right away. `'defer'` keeps the server-rendered content in place, but doesn’t load the component’s JavaScript until you call its `load()` method. `false` never loads or renders the component in the browser.
+
+In the example below, we delay loading the component until the browser is idle:
 
 ```tsx
 import {useEffect} from 'preact/hooks';
 import {AsyncComponent} from '@quilted/quilt/async';
 
-const BelowTheFoldComponent = AsyncComponent.from(
-  () => import('./BelowTheFoldComponent.tsx'),
-  {
-    renderLoading: <LoadingUI />,
-    client: 'defer',
-  },
-);
+const BelowTheFold = AsyncComponent.from(() => import('./BelowTheFold.tsx'), {
+  renderLoading: <LoadingUI />,
+  client: 'defer',
+});
 
 function App() {
   useEffect(() => {
     window.requestIdleCallback(() => {
-      BelowTheFoldComponent.load();
+      BelowTheFold.load();
     });
   }, []);
 
-  return <BelowTheFoldComponent />;
+  return <BelowTheFold />;
 }
 ```
 
-During server rendering, these “deferred” components will still be rendered to HTML, and any CSS for the module will be included in the initial HTML, so that the component can render correctly. Quilt will also default to including `<link>` tags to preload the JavaScript for the module, but this behavior can be disabled by passing the `preload: false` option to `AsyncComponent`.
+During server rendering, deferred components are still rendered to HTML, and their CSS is included in the initial HTML, so they look correct right away. Quilt also adds `<link rel="modulepreload">` tags for their JavaScript. Pass `preload: false` to skip the preload tags.
 
-If you know want to preload assets for an asynchronous component that has not rendered yet, `AsyncComponent`s also come with a `Preload` component, which is just a convenient wrapper over the `useAsyncModulePreload()` hook described earlier.
+If you want to preload the assets for an async component that hasn’t rendered yet, render its `Preload` component. During server rendering, it adds preload tags for the component’s assets, and in the browser, it loads the component’s code:
 
 ```tsx
 import {AsyncComponent} from '@quilted/quilt/async';
@@ -602,7 +641,7 @@ const DetailPage = AsyncComponent.from(() => import('./Detail.tsx'));
 export function ListPage() {
   return (
     <>
-      <ul>{/* List that might later display a `Detail` component... */}</ul>
+      <ul>{/* A list that might later show a `DetailPage`... */}</ul>
       <DetailPage.Preload />
     </>
   );
@@ -611,21 +650,37 @@ export function ListPage() {
 
 ### Routing with asynchronous components
 
-Many frameworks, like [Next.js](https://nextjs.org/docs/routing/introduction) and [Remix](https://remix.run/docs/en/v1/guides/routing), offer automatic route-based bundle splitting. This is a great feature, because route boundaries are the most reliable place to split up your application into smaller “chunks”, with each part being loaded only as needed. However, Quilt does not use [file-system based routing](./routing.md), and this approach does not help in cases where you have code on a _single_ route that can be split up.
+Many frameworks, like [Next.js](https://nextjs.org/docs/app/building-your-application/routing) and [Remix](https://remix.run/docs/en/main/discussion/routes), split your app’s bundles by route automatically. Route boundaries are reliable places to split up your application, with each part loaded only as needed. However, Quilt doesn’t use [file-system based routing](./routing.md#components-instead-of-file-based-routing), and automatic route splitting doesn’t help when code on a _single_ route could be split up further.
 
-Quilt [provides a routing library](/documentation/features/routing.md), but it does not provide file-system routing. Instead, you have to manually create the page-based “split points” by wrapping the components for a route in async components. This requires more manual work on your part, but gives you more control over when assets load. It also lets you split complex pages up into smaller, conditionally-loaded “features”, which can be useful for highly dynamic applications.
+Instead, you create page-based split points by rendering async components for your routes. This takes a little more work, but gives you more control over when assets load, and lets you split complex pages into smaller, conditionally-loaded features:
 
 ```tsx
-import {useRoutes} from '@quilted/quilt/navigation';
+import {Routes} from '@quilted/quilt/navigation';
 import {AsyncComponent} from '@quilted/quilt/async';
 
 const ListPage = AsyncComponent.from(() => import('./List.tsx'));
 const DetailPage = AsyncComponent.from(() => import('./Detail.tsx'));
 
+const routes = [
+  {
+    match: '/',
+    async load() {
+      await ListPage.load();
+    },
+    render: <ListPage />,
+  },
+  {
+    match: ':id',
+    async load() {
+      await DetailPage.load();
+    },
+    render: (_, {matched}) => <DetailPage id={matched} />,
+  },
+];
+
 export function App() {
-  return useRoutes([
-    {match: '/', render: <ListPage />},
-    {match: /\w+/, render: ({matched}) => <DetailPage id={matched} />},
-  ]);
+  return <Routes list={routes} />;
 }
 ```
+
+Calling the component’s `load()` from the route’s `load` function starts loading the page’s code as soon as the route matches, in parallel with any data the route needs. See [route-based preloading](./routing.md#route-based-preloading).

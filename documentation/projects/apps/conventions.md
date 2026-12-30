@@ -1,115 +1,211 @@
 # Quilt application conventions
 
+The entry files, top-level directories, and import aliases that Quilt’s app templates use, and why they’re organized that way.
+
+None of these conventions are required: Quilt finds your entry files by name or from your `package.json`, and you can organize the rest of your code however you like. Following them makes it easier to move between Quilt projects, and some of them, like the `shared` directory, get special treatment in [browser builds](./browser.md#dependency-bundles).
+
 ## Entry files
 
-TODO
+A Quilt app created from the “basics” [template](../../getting-started.md#app-templates) has these files at its root:
 
-## Top-level directories and import aliases
+| File               | Purpose                                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `App.tsx`          | The root `App` component, which provides app-wide context and declares your routes. It’s rendered on both sides.                 |
+| `browser.tsx`      | The [browser entry](./browser.md#browser-entrypoint), which hydrates the server-rendered HTML.                                   |
+| `browser.css`      | Global styles, imported by `browser.tsx`.                                                                                        |
+| `server.tsx`       | The [server entry](./server.md): a Hono app that server-renders `App`, and where you add API routes.                             |
+| `vite.config.js`   | Configures the [development server](../../features/developing/apps.md) and tests with `quiltApp()` from `@quilted/vite/app`.     |
+| `rollup.config.js` | Configures the production build with `quiltApp()` from `@quilted/rollup/app`.                                                    |
+| `tsconfig.json`    | Extends Quilt’s shared TypeScript configuration, and declares the `~/` [import aliases](#import-aliases).                        |
+| `package.json`     | Points to the browser and server entries in its `exports` field, and lists your [browser targets](./browser.md#browser-targets). |
 
-Quilt’s [application templates](../../getting-started.md#app-templates) follow a convention for a few important top-level directories. a new Quilt app will have the following directories:
+Typically, only these entry files import from the [`features`](#features) and [`foundation`](#foundation) directories: `App.tsx` sets up the pages of your app, and `server.tsx` sets up its backend routes.
 
-- [`./shared`](#shared), which contains code used across your application
-- [`./tests`](#tests), which contains code used across your application’s tests
-- [`./features`](#features), which contains code used to render individual pages of your application
-- [`./server`](#server), which contains code used to render individual pages of your application
-- [`./foundation`](#foundation), which contains global code used to render the overall HTML page
+## Top-level directories
 
-### `./shared/`
+The app templates organize the rest of their code into a few top-level directories:
 
-`shared` is a directory containing components and utilities that are used by many parts of your application. You are encouraged to group shared code by the broad "domain", and to try to limit your application to the smallest number of domains you reasonable can. Each domain can export all the code the rest of your app needs to operate on that domain — types, helper functions, constants, React components, and more are all good options.
+- [`context/`](#context) contains the app-wide context shared by the browser and server.
+- [`features/`](#features) contains the code that renders individual pages of your application.
+- [`foundation/`](#foundation) contains global code used to render the overall HTML page.
+- [`tests/`](#tests) contains code used across your application’s tests.
 
-By convention, each shared domain of your application is represented as a TypeScript file in the `shared` top-level directory. If it is a large domain, you may want to also add a directory with multiple source files, and re-export the domain from its TypeScript "index" file. The example below shows a `cart.ts` file that would export all shared utilities for a "cart" domain, with a nested directory containing the source files for this domain:
+Two more directories are useful as your app grows:
+
+- [`shared/`](#shared) contains code used across many parts of your application.
+- [`server/`](#server) contains server-only code.
+
+Inside these directories, the templates group code by “domain”. Each domain has a TypeScript file that exports what the rest of the app needs, next to a directory that holds the implementation:
 
 ```
-|-- shared/
-|   |-- cart.ts
-|   |-- cart/
-|   |   |-- add-to-cart.ts
-|   |   |-- add-to-cart.test.ts
-|   |   |-- remove-from-cart.ts
-|   |   |-- remove-from-cart.test.ts
-|   |   |-- types.ts
-|   |   |-- README.md
+features/
+├── home.ts
+└── home/
+    ├── Home.tsx
+    ├── Home.module.css
+    └── tests/
+        └── Home.test.tsx
 ```
 
-```ts
-// Example `shared/cart.ts` content:
+### `context/`
 
+The `context` directory defines the object that holds your app’s global state, like its [`Navigation`](../../features/routing.md) and [`Localization`](../../features/localization.md) instances. The templates split it into a few files:
+
+- `types.ts` declares the `AppContext` interface.
+- `browser.ts` and `server.ts` create the context for each environment. For example, the server version reads the locale from the request’s `Accept-Language` header.
+- `preact.ts` creates the Preact context that provides it to your components, and a `useAppContext()` hook to read it.
+- `navigation.ts` creates a `route()` function that knows the type of your context, so your [route loaders](../../features/routing.md#loading-data-for-a-route) get a typed `context` argument.
+
+```ts title="context/browser.ts"
+import {Navigation} from '@quilted/quilt/navigation';
+import {Localization} from '@quilted/quilt/localize';
+
+import type {AppContext} from './types.ts';
+
+export class BrowserAppContext implements AppContext {
+  readonly navigation: Navigation;
+  readonly localization: Localization;
+
+  constructor() {
+    this.navigation = new Navigation();
+    this.localization = new Localization(navigator.language);
+  }
+}
+```
+
+Files in this directory are available under the `~/context/` [import alias](#import-aliases).
+
+### `features/`
+
+The `features` directory contains the one-off components and utilities used to render individual pages of your application. Most of the code that makes your application special will likely be in this directory.
+
+Group your features by the important domains your application operates on, with a TypeScript file at the root of the directory for each one. For example, you might group all the pages related to user accounts into an `accounts` domain:
+
+```
+features/
+├── accounts.ts
+└── accounts/
+    ├── AccountHome.tsx
+    ├── LogIn.tsx
+    └── Settings.tsx
+```
+
+The domain’s root file usually exports [async components](../../features/async.md#asynchronous-components), so each page’s code is only loaded when it’s needed:
+
+```ts title="features/accounts.ts"
+import {AsyncComponent} from '@quilted/quilt/async';
+
+export const AccountHome = AsyncComponent.from(
+  () => import('./accounts/AccountHome.tsx'),
+);
+
+export const LogIn = AsyncComponent.from(() => import('./accounts/LogIn.tsx'));
+
+export const Settings = AsyncComponent.from(
+  () => import('./accounts/Settings.tsx'),
+);
+```
+
+Each page component is the default export of its file. `App.tsx` imports these async components to declare its routes.
+
+### `foundation/`
+
+The `foundation` directory contains components that aren’t related to any one page. The templates use it for:
+
+- `foundation/html.ts`, which exports a `Head` component that sets the default [title, favicon, and other `<head>` tags](../../features/html.md).
+- `foundation/frame.ts`, which exports a `Frame` component: the UI that wraps every page, including a `Suspense` boundary for async pages.
+
+Because only `App.tsx` is expected to import this code, there is no import alias for `foundation`.
+
+### `tests/`
+
+The `tests` directory contains test utilities shared across your application. The templates use it to export a `renderApp()` function, which renders a component with test versions of your app’s context, like a `TestNavigation` and a `TestBrowser`:
+
+```tsx title="features/home/tests/Home.test.tsx"
+import {describe, it, expect} from 'vitest';
+
+import {renderApp} from '~/tests/render.ts';
+
+import Home from '../Home.tsx';
+
+describe('<Home />', () => {
+  it('includes a welcome message', async () => {
+    const home = await renderApp(<Home />);
+    expect(home).toContainPreactText('Hello world!');
+  });
+});
+```
+
+Files in this directory are available under the `~/tests/` [import alias](#import-aliases). The tests themselves live next to the code they test, either in a nested `tests` directory or as a `.test.tsx` file alongside it.
+
+### `shared/`
+
+`shared` is a directory for components and utilities used by many parts of your application. Group shared code by its broad domain, and try to keep the number of domains small. Each domain can export everything the rest of your app needs to work with it: types, helper functions, constants, components, and more.
+
+```
+shared/
+├── cart.ts
+└── cart/
+    ├── add-to-cart.ts
+    ├── add-to-cart.test.ts
+    ├── remove-from-cart.ts
+    └── types.ts
+```
+
+```ts title="shared/cart.ts"
 export * from './cart/types.ts';
 export {addToCart} from './cart/add-to-cart.ts';
 export {removeFromCart} from './cart/remove-from-cart.ts';
 ```
 
-Files in this directory are available under a special `~/shared/` import path; so, you may export a collection of cart-related utilities from `./shared/cart.ts`, and would import it from anywhere in your application using the `~/shared/cart.ts` alias:
+Quilt’s browser build gives each domain in `shared` its own [bundle](./browser.md#dependency-bundles), so code that many pages depend on can be cached separately from the pages themselves.
+
+The templates don’t include a `shared` directory. When you add one, add a `~/shared/*` [import alias](#import-aliases) for it too.
+
+### `server/`
+
+The `server` directory holds server-only code, like API handlers or database access, that your `server.tsx` imports. For example, the GraphQL template keeps its GraphQL resolvers in `server/graphql.ts`. There is no prescribed structure for this directory, and because only `server.tsx` is expected to import it, there is no import alias for it.
+
+## Import aliases
+
+The templates declare import aliases in their `tsconfig.json`, so you can import shared code without long relative paths:
+
+```json title="tsconfig.json"
+{
+  "extends": "@quilted/typescript/tsconfig.project.json",
+  "compilerOptions": {
+    "jsxImportSource": "preact",
+    "paths": {
+      "~/context/*": ["./context/*"],
+      "~/tests/*": ["./tests/*"]
+    }
+  }
+}
+```
+
+Quilt’s Vite and Rollup plugins read the `paths` in your `tsconfig.json`, so these aliases work in development, tests, and production builds without any other configuration. To add an alias for a `shared` directory, add another entry:
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "paths": {
+      "~/context/*": ["./context/*"],
+      "~/shared/*": ["./shared/*"],
+      "~/tests/*": ["./tests/*"]
+    }
+  }
+}
+```
+
+Then import from it anywhere in your app:
 
 ```ts
 import {addToCart, type Cart} from '~/shared/cart.ts';
 ```
 
-### `./tests/`
-
-The tests directory is similar to `shared`, but is used to used for global test utilities for your application. You may choose to export test-related contents from `shared`, too, but the root `tests` directory is useful for code that is exclusively used in tests. Like `shared`, you are expected to include TypeScript files at the root of this directory that export each test-only domain, and each is accessible with a `~/tests/` import prefix.
-
-The Quilt templates use this directory to export a `renderApp()` function that can be used to unit test React components with your app-level context provided:
-
-```tsx
-import {test, expect} from 'vitest';
-import {renderApp} from '~/tests/render.ts';
-
-function MyComponent() {
-  return <div>Hello, world!</div>;
-}
-
-test('my component works!', async () => {
-  const myComponent = await renderApp(<MyComponent />);
-  expect(myComponent.text).toBe('Hello, world!');
-});
-```
-
-### `./features/`
-
-The `features` directory contains the one-off components and utilities that are used to render individual pages of your application. Most of the code that makes your application special will likely be in this directory.
-
-Like `shared`, you are encouraged to group your features into the important domains that your application operates on, with each having a TypeScript file at the root of this directory. For example, you may group all of the pages in a storefront dedicated to rendering the product list and details into a single group, since they often share a lot of code and utilities. Also like `shared`, you should add a directory in `features` for each domain to contain multiple source and test files. The example below shows a structure you could use for a number of pages related to user accounts:
-
-```
-|-- features/
-|   |-- accounts.ts
-|   |-- accounts/
-|   |   |-- AccountHome.tsx
-|   |   |-- AccountHome.test.tsx
-|   |   |-- LogIn.tsx
-|   |   |-- LogIn.test.tsx
-|   |   |-- Settings.tsx
-|   |   |-- Settings.test.tsx
-```
-
-```tsx
-// Example `features/accounts.ts` content:
-
-import {createAsyncComponent, AsyncModule} from '@quilted/quilt';
-
-export const AccountHome = createAsyncComponent(
-  () => import('./accounts/AccountHome.tsx'),
-);
-
-export const LogIn = createAsyncComponent(() => import('./accounts/LogIn.tsx'));
-
-export const Settings = createAsyncComponent(
-  () => import('./accounts/Settings.tsx'),
-);
-```
-
-Unlike `shared`, not many files are expected to import from the `features` directory. Typically, only the "entry" files for your application, like `server.tsx`, `browser.tsx`, or `App.tsx`, are going to import from these files, in order to set up the pages and backend routes for your application.
-
-### `./server/`
-
-The `server` directory is intended to contain all the server-only code for your web application. Simple apps may exclude this directory entirely, but if you are using the [server-side rendering capability](./server.md) and adding custom routes, you will likely want to add this directory for clarity. There is no prescribed structure to this directory, but as [noted above](#entry-files), the `server.tsx` file is generally expected to be the entry point for your server-side rendering code. That entry file is typically going to be the only file importing directly from the `server` directory, so there is no special import alias for `server`.
-
-### `./foundation/`
-
-The `foundation` directory contains one-off components and utilities that are not related to any one page in your application. The default templates uses this directory to contain code that adds global `<head>` tags and HTTP headers. Because you are only expected to import this code in your app’s entrypoint, there is no special import alias for `foundation`.
-
 ## Common file names
 
-TODO
+- **Components** use `PascalCase` file names that match the component they export, like `Home.tsx` or `Frame.tsx`.
+- **Styles** for a component use [CSS modules](../../features/styles.md) named after it, like `Home.module.css`.
+- **Domain entry files** use `kebab-case` names, like `features/home.ts` or `shared/cart.ts`, and re-export from a directory with the same name.
+- **Tests** end in `.test.ts` or `.test.tsx`.

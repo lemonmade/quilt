@@ -1,6 +1,6 @@
 {
   "name": "@quilted/assets",
-  "description": "Utilities for working with browser assets",
+  "description": "Small, framework-agnostic helpers that turn Quilt’s asset build manifests into the scripts, styles and preload headers each page needs.",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

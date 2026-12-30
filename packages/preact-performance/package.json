@@ -1,5 +1,6 @@
 {
   "name": "@quilted/preact-performance",
+  "description": "Tiny Preact hooks for measuring how long navigations in your app take, and reporting them to your analytics service.",
   "type": "module",
   "version": "0.1.4",
   "repository": {

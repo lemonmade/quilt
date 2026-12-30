@@ -1,5 +1,6 @@
 {
   "name": "@quilted/rollup",
+  "description": "Production Rollup builds for Quilt apps, services, and packages: one function call per project, with fast, small output and no hand-written plugin list.",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

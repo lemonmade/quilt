@@ -1,6 +1,6 @@
 {
   "name": "@quilted/preact-localize",
-  "description": "Utilities for localizing React applications",
+  "description": "Small Preact hooks and components for localization: read the locale, format numbers, dates and currencies, translate text, and route by locale.",
   "type": "module",
   "version": "0.4.9",
   "license": "MIT",
