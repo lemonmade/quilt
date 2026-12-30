@@ -2,6 +2,7 @@ export {
   createTranslate,
   Localization,
   parseAcceptLanguageHeader,
+  MissingTranslationsError,
   MissingTranslationError,
   MissingTranslationPlaceholderError,
 } from '@quilted/localize';

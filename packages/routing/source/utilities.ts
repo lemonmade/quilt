@@ -1,4 +1,9 @@
-import type {RouteMatch, NavigateTo, NavigateToSearch} from '@quilted/routing';
+import type {
+  RouteMatch,
+  RouteMatcher,
+  NavigateTo,
+  NavigateToSearch,
+} from './types.ts';
 
 export function resolveURL(
   to: NavigateTo,
@@ -70,6 +75,18 @@ export function resolveURL(
 
 const SINGLE_SEGMENT_REGEX = /[^/]+/;
 
+/**
+ * Tests whether a URL matches a route `match` value, returning details about
+ * the matched (and consumed) portion of the path, or `undefined` when the URL
+ * does not match.
+ *
+ * - `undefined`, `true`, or `'*'` match any URL.
+ * - `false` never matches.
+ * - A string matches a path segment (or a `:param`-style single segment).
+ * - A regular expression is tested against the remaining path.
+ * - A function (`RouteMatcher`) is called with the full URL; when it returns
+ *   `true`, the route matches without consuming any of the path.
+ */
 export function testMatch(
   url: URL,
   match?: undefined | '*' | true,
@@ -91,6 +108,13 @@ export function testMatch(
   exact?: boolean,
   base?: string | URL,
 ): {consumed: string; matched: RegExpMatchArray} | undefined;
+export function testMatch(
+  url: URL,
+  match: RouteMatcher | false,
+  consumed?: string,
+  exact?: boolean,
+  base?: string | URL,
+): {matched: string} | undefined;
 export function testMatch(
   url: URL,
   match?: RouteMatch,
@@ -118,6 +142,10 @@ export function testMatch(
   if (match == null || match === true || match === '*') {
     const matched = pathDetails.remainderRelative;
     return {matched};
+  } else if (match === false) {
+    return undefined;
+  } else if (typeof match === 'function') {
+    return match(url) ? {matched: pathDetails.remainderRelative} : undefined;
   } else if (typeof match === 'string') {
     if (match[0] === ':' || (match[0] === '/' && match[1] === ':')) {
       const matchResult = testMatch(
@@ -215,15 +243,15 @@ function searchToString(search?: NavigateToSearch) {
   } else if (search instanceof URLSearchParams) {
     return prefixIfNeeded('?', search.toString());
   } else {
-    return prefixIfNeeded(
-      '?',
-      Object.keys(search).reduce<string>((searchString, key) => {
-        const value = (search as any)[key];
-        return value
-          ? `${searchString}${key}=${encodeURIComponent(value)}`
-          : searchString;
-      }, ''),
-    );
+    const params = new URLSearchParams();
+
+    for (const [key, value] of Object.entries(search)) {
+      // Empty and `undefined` values are omitted, so that callers can
+      // conditionally include a parameter.
+      if (value) params.append(key, value);
+    }
+
+    return prefixIfNeeded('?', params.toString());
   }
 }
 

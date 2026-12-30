@@ -14,13 +14,10 @@ export function styleAssetAttributes(
   const crossorigin =
     explicitCrossOrigin ??
     (source[0] !== '/' &&
-      (baseURL == null || !source.startsWith(baseURL.origin)) &&
+      (baseURL == null || !isSameOrigin(source, baseURL)) &&
       isFullURL(source));
 
-  const href =
-    baseURL && !crossorigin && source[0] !== '/'
-      ? source.slice(baseURL.origin.length)
-      : source;
+  const href = crossorigin ? source : removeOrigin(source, baseURL);
 
   return {
     rel,
@@ -46,13 +43,10 @@ export function styleAssetPreloadAttributes(
   const crossorigin =
     explicitCrossOrigin ??
     (source[0] !== '/' &&
-      (baseURL == null || !source.startsWith(baseURL.origin)) &&
+      (baseURL == null || !isSameOrigin(source, baseURL)) &&
       isFullURL(source));
 
-  const href =
-    baseURL && !crossorigin && source[0] !== '/'
-      ? source.slice(baseURL.origin.length)
-      : source;
+  const href = crossorigin ? source : removeOrigin(source, baseURL);
 
   return {
     rel: 'preload',
@@ -82,13 +76,10 @@ export function scriptAssetAttributes(
   const crossorigin =
     explicitCrossOrigin ??
     (source[0] !== '/' &&
-      (baseURL == null || !source.startsWith(baseURL.origin)) &&
+      (baseURL == null || !isSameOrigin(source, baseURL)) &&
       isFullURL(source));
 
-  const src =
-    baseURL && !crossorigin && source[0] !== '/'
-      ? source.slice(baseURL.origin.length)
-      : source;
+  const src = crossorigin ? source : removeOrigin(source, baseURL);
 
   return {
     type,
@@ -116,13 +107,10 @@ export function scriptAssetPreloadAttributes(
   const crossorigin =
     explicitCrossOrigin ??
     (source[0] !== '/' &&
-      (baseURL == null || !source.startsWith(baseURL.origin)) &&
+      (baseURL == null || !isSameOrigin(source, baseURL)) &&
       isFullURL(source));
 
-  const href =
-    baseURL && !crossorigin && source[0] !== '/'
-      ? source.slice(baseURL.origin.length)
-      : source;
+  const href = crossorigin ? source : removeOrigin(source, baseURL);
 
   return {
     rel: type === 'module' ? 'modulepreload' : 'preload',
@@ -137,6 +125,38 @@ export function scriptAssetPreloadAttributes(
           ? crossorigin
           : undefined,
   };
+}
+
+/**
+ * Whether `source` is a full URL on the same origin as `baseURL`, matching on
+ * a boundary so that `https://example.com.evil` is not treated as
+ * `https://example.com`.
+ */
+function isSameOrigin(source: string, baseURL: URL) {
+  const {origin} = baseURL;
+
+  if (!source.startsWith(origin)) return false;
+
+  const nextCharacter = source[origin.length];
+
+  return (
+    nextCharacter == null ||
+    nextCharacter === '/' ||
+    nextCharacter === '?' ||
+    nextCharacter === '#'
+  );
+}
+
+/**
+ * Converts a full URL on the same origin as `baseURL` to an origin-relative
+ * path. Any other source (root-relative paths, relative paths, or URLs on
+ * other origins) is returned unchanged.
+ */
+function removeOrigin(source: string, baseURL?: URL) {
+  if (baseURL == null || !isSameOrigin(source, baseURL)) return source;
+
+  const path = source.slice(baseURL.origin.length);
+  return path[0] === '/' ? path : `/${path}`;
 }
 
 const HTTP_URL_REGEX = /^https?:[/][/]/;
