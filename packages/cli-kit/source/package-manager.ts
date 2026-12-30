@@ -1,5 +1,5 @@
 import {existsSync} from 'fs';
-import {execSync} from 'child_process';
+import {spawn} from 'child_process';
 
 export type PackageManager = 'npm' | 'yarn' | 'pnpm';
 
@@ -15,6 +15,11 @@ export interface PackageManagerRunner {
 
 const VALID_PACKAGE_MANAGERS = new Set<PackageManager>(['npm', 'pnpm', 'yarn']);
 
+/**
+ * Creates a helper for running commands with the given package manager.
+ * `install()` and `run()` spawn the package manager asynchronously (inheriting
+ * this process’s stdio), and reject if the command exits unsuccessfully.
+ */
 export function createPackageManagerRunner(
   type: PackageManager,
   {root = process.cwd()}: {root?: string} = {},
@@ -33,23 +38,45 @@ export function createPackageManagerRunner(
     },
     async install() {
       try {
-        execSync(`corepack use ${type}@latest`, {
-          cwd: root,
-          stdio: 'inherit',
-        });
+        await runCommand(`corepack use ${type}@latest`, {cwd: root});
       } catch {
         // intentional noop
       }
 
-      execSync(`${type} install`, {cwd: root, stdio: 'inherit'});
+      await runCommand(`${type} install`, {cwd: root});
     },
     async run(command, args) {
-      execSync(`${type} ${command} ${args.join(' ')}`, {
+      await runCommand(`${type} ${command}${stringifyArgs(args)}`, {
         cwd: root,
-        stdio: 'inherit',
       });
     },
   };
+}
+
+/**
+ * Runs a shell command asynchronously, inheriting this process’s stdio. The
+ * returned promise resolves when the command exits successfully, and rejects
+ * if it cannot be started, exits with a non-zero code, or is killed by a signal.
+ */
+function runCommand(command: string, {cwd}: {cwd: string}) {
+  return new Promise<void>((resolve, reject) => {
+    const child = spawn(command, {cwd, stdio: 'inherit', shell: true});
+
+    child.once('error', reject);
+    child.once('close', (code, signal) => {
+      if (code === 0) {
+        resolve();
+      } else {
+        reject(
+          new Error(
+            signal
+              ? `Command failed: ${command} (killed by ${signal})`
+              : `Command failed: ${command} (exit code ${code})`,
+          ),
+        );
+      }
+    });
+  });
 }
 
 function stringifyArgs(args: any[]) {

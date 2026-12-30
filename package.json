@@ -17,8 +17,8 @@
     "build": "pnpm --filter rollup run build && pnpm --filter '!rollup' --filter '!template-*' run build",
     "version-bump": "changeset version && pnpm install --no-frozen-lockfile",
     "deploy": "pnpm publish -r",
-    "typescript.run": "node --experimental-transform-types --conditions quilt:source",
-    "typescript.watch": "node --experimental-transform-types --watch --conditions quilt:source"
+    "typescript.run": "node --conditions quilt:source",
+    "typescript.watch": "node --watch --conditions quilt:source"
   },
   "packageManager": "pnpm@11.1.1+sha512.d1fdf5f73c617b64fa1a56a81c3c8dfe0e966e33a6010aa256b517ae77be21d93e05affc0de1a83b0e4f29d569f68b446ae8f068cd7247c0bb3df0fb4d7bdf9a",
   "devDependencies": {
