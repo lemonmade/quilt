@@ -20,6 +20,25 @@ export class ThreadBrowserWebSocket<
   readonly socket: WebSocket;
 
   /**
+   * Creates a thread wrapped around a `WebSocket` object. This is equivalent to
+   * calling `new ThreadBrowserWebSocket(socket, options)`, and is provided for consistency with
+   * the other thread classes.
+   *
+   * @example
+   * ```ts
+   * import {ThreadBrowserWebSocket} from '@quilted/threads';
+   *
+   * const thread = ThreadBrowserWebSocket.from(socket);
+   * ```
+   */
+  static from<Imports = Record<string, never>, Exports = Record<string, never>>(
+    socket: WebSocket,
+    options?: ThreadOptions<Imports, Exports>,
+  ) {
+    return new ThreadBrowserWebSocket<Imports, Exports>(socket, options);
+  }
+
+  /**
    * Starts a thread wrapped around a `WebSocket` object, and returns the imports
    * of the thread.
    *

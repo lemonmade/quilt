@@ -258,11 +258,13 @@ const workerFunctionContent = (pkg: string) =>
     ['createWorker', `import ${JSON.stringify(MAGIC_MODULE_WORKER)};`],
     [
       'createThreadWorker',
+      // Exposes every export of the worker module to the thread created on the
+      // main thread by `createThreadWorker()`.
       multiline`
-        import {createThreadFromWebWorker} from ${JSON.stringify(pkg)};
-        import * as expose from ${JSON.stringify(MAGIC_MODULE_WORKER)};
+        import {ThreadWebWorker} from ${JSON.stringify(pkg)};
+        import * as workerExports from ${JSON.stringify(MAGIC_MODULE_WORKER)};
 
-        createThreadFromWebWorker(self, {expose});
+        ThreadWebWorker.export(self, workerExports);
       `,
     ],
   ]);

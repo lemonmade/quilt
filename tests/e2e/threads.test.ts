@@ -342,6 +342,64 @@ describe('threads', () => {
     });
   });
 
+  describe('createThreadWorker', () => {
+    it('calls the exports of a worker module', async () => {
+      await using workspace = await Workspace.create({fixture: 'empty-app'});
+
+      await workspace.fs.write({
+        'server.tsx': multiline`
+          import {Hono} from 'hono';
+          import {serveStaticAppAssets} from '@quilted/quilt/hono/node';
+          import {BrowserAssets} from 'quilt:module/assets';
+
+          const app = new Hono();
+          const assets = new BrowserAssets();
+
+          if (process.env.NODE_ENV === 'production') {
+            app.all('/assets/*', serveStaticAppAssets(import.meta.url));
+          }
+
+          app.get('/*', async () => {
+            const {script} = await assets.entry();
+
+            return new Response(\`<html><body><script type="module" src=\${JSON.stringify(script.asset.source)}></script></body></html>\`, {
+              headers: {'Content-Type': 'text/html'},
+            });
+          });
+          
+          export default app;
+        `,
+        'browser.ts': multiline`
+          import {createThreadWorker} from '@quilted/quilt/threads';
+
+          const GreeterWorker = createThreadWorker(() => import('./worker.ts'));
+
+          const worker = new GreeterWorker();
+          const greeting = await worker.imports.sayHello('world');
+
+          const element = document.createElement('div');
+          element.id = 'result';
+          element.textContent = String(greeting);
+          document.body.append(element);
+        `,
+        'worker.ts': multiline`
+          export async function sayHello(name) {
+            return 'Hello ' + name;
+          }
+        `,
+      });
+
+      const server = await startServer(workspace);
+      const page = await server.openPage();
+
+      await page.waitForSelector('#result');
+
+      expect(
+        await page.evaluate(() => document.documentElement.textContent),
+      ).toBe('Hello world');
+    });
+  });
+
   // Still no good way of hosting the service worker on the root automatically.
   describe.todo('ThreadServiceWorker', () => {
     it('communicates between main thread and service worker', async () => {

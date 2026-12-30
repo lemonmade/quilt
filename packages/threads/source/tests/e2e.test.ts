@@ -18,6 +18,22 @@ describe('thread', () => {
     expect(await thread1.imports.hello()).toBe('world');
   });
 
+  it('creates threads with the static from() helper', async () => {
+    interface ThreadAPI {
+      hello(): Promise<string>;
+    }
+
+    const {port1, port2} = new MessageChannel();
+    const thread1 = ThreadMessagePort.from<ThreadAPI>(port1);
+
+    ThreadMessagePort.from<{}, ThreadAPI>(port2, {
+      exports: {hello: async () => 'world'},
+    });
+
+    expect(thread1).toBeInstanceOf(ThreadMessagePort);
+    expect(await thread1.imports.hello()).toBe('world');
+  });
+
   it('proxies function calls', async () => {
     interface ThreadAPI {
       greet(getName: () => Promise<string>): Promise<string>;
