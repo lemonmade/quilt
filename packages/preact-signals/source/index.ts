@@ -59,11 +59,14 @@ export function useSignal<T>(
  * signal it read changes. If the result depends on a non-signal value and must
  * update as soon as that value changes, list that value in `args` (which
  * recreates the computed signal) or move it into a signal.
+ *
+ * The returned signal is read-only: its value is derived from the callback,
+ * and assigning to `.value` throws at runtime.
  */
 export function useComputed<T>(
   value: () => T,
   args: unknown[] = EMPTY_ARGUMENTS,
-): Signal<T> {
+): ReadonlySignal<T> {
   const callback = useRef(value);
   callback.current = value;
 
