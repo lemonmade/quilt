@@ -9,15 +9,17 @@ pnpm --filter @quilted/internal-docs-site preview  # serve the production build 
 pnpm --filter @quilted/internal-docs-site deploy   # build, then `wrangler deploy`
 ```
 
+Every push to `main` deploys the site from CI (the `deploy-docs` job in [`.github/workflows/deploy.yml`](../../.github/workflows/deploy.yml)), using the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets. It's served from the Worker's free `workers.dev` address until a custom domain is added to [`wrangler.jsonc`](./wrangler.jsonc).
+
 ## Where the content comes from
 
 Nothing is copied into this folder. At build time, [`tools/content/plugin.ts`](./tools/content/plugin.ts) reads:
 
 - **Docs** from [`documentation/`](../../documentation) — every non-empty Markdown file is a page. In `vite dev`, editing one reloads the browser.
 - **Older docs versions** straight out of git, at the tags listed in `ARCHIVED_VERSIONS` in [`tools/content/source.ts`](./tools/content/source.ts). When a new minor line of `@quilted/quilt` ships, add the outgoing line there, pointing at its last tag. Deploy from a checkout with tags (`git fetch --tags`); versions whose tag is missing are skipped.
-- **Packages** from every published `packages/*` and `integrations/*`: `package.json` (version, exports, dependencies), `README.md`, and `CHANGELOG.md`. Release dates come from git tags. Package categories and fallback descriptions live in [`tools/content/packages.ts`](./tools/content/packages.ts).
+- **Packages** from every published `packages/*` and `integrations/*`: `package.json` (version, exports, dependencies), `README.md`, and `CHANGELOG.md`. Release dates come from git tags. Package categories live in [`tools/content/packages.ts`](./tools/content/packages.ts).
 
-Markdown is rendered to HTML at build time (with [marked](https://marked.js.org) and [Shiki](https://shiki.style)), and each page becomes its own lazily-loaded chunk. Links are written so they work on GitHub (`./routing.md`, `../packages/create`) and rewritten into site routes; links to pages that don't exist are dropped rather than left to 404.
+Markdown is rendered to HTML at build time (with [marked](https://marked.js.org) and [Shiki](https://shiki.style)), and each page becomes its own lazily-loaded chunk. Links are written so they work on GitHub (`./routing.md`, `../packages/create`) and rewritten into site routes; links to pages that don't exist are dropped rather than left to 404, and `pnpm docs.check` fails on them.
 
 ### Writing docs
 

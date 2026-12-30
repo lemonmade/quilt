@@ -33,3 +33,23 @@ jobs:
         env:
           # Emit signed provenance attestations alongside trusted publishing.
           npm_config_provenance: 'true'
+
+  deploy-docs:
+    name: Deploy docs site 📚
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Older docs versions are read from release tags, so the build needs
+          # the full history and tags.
+          fetch-depth: 0
+      - uses: ./.github/workflows/actions/prepare
+      - name: Build and deploy to Cloudflare Workers
+        run: pnpm --filter @quilted/internal-docs-site run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
