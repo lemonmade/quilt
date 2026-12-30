@@ -1,5 +1,6 @@
 {
   "name": "@quilted/async",
+  "description": "Small, signal-backed primitives for async work: run and cache async actions, lazy-load modules, and carry results from the server to the browser.",
   "type": "module",
   "version": "0.4.23",
   "license": "MIT",

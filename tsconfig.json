@@ -57,6 +57,7 @@
     {"path": "./packages/typescript"},
     {"path": "./packages/useful-types"},
     {"path": "./packages/vite"},
-    {"path": "./packages/workers"}
+    {"path": "./packages/workers"},
+    {"path": "./sites/docs"}
   ]
 }

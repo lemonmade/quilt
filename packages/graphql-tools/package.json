@@ -1,5 +1,6 @@
 {
   "name": "@quilted/graphql-tools",
+  "description": "Development-time GraphQL tooling for Quilt: a fast CLI that generates TypeScript types for your .graphql files, and a Rollup plugin that imports them as small, minified operations.",
   "type": "module",
   "version": "0.3.0",
   "license": "MIT",

@@ -1,5 +1,6 @@
 {
   "name": "@quilted/hono",
+  "description": "Small helpers for running Quilt’s Hono servers on Node.js, including a middleware that serves your app’s built browser assets with long-lived caching.",
   "type": "module",
   "version": "0.2.2",
   "license": "MIT",

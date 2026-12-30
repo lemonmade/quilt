@@ -1,6 +1,6 @@
 {
   "name": "@quilted/typescript",
-  "description": "Shared configuration for TypeScript projects",
+  "description": "Shared tsconfig.json files for Quilt workspaces, with strict, modern defaults that keep type-checking fast with project references.",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

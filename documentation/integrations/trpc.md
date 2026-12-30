@@ -1,64 +1,45 @@
-# Using [tRPC](https://trpc.io)
+# tRPC
 
-tRPC lets you build type-safe APIs that are easy to call from your front-end. It lets you define a clear contract over the inputs and outputs of your backend, without you needing to worry about REST or GraphQL endpoints.
+Add a type-safe [tRPC](https://trpc.io) API to a Quilt app, with queries that run during server rendering and hydrate in the browser without refetching.
 
-> **Note:** this guide walks you through how to add tRPC to an existing Quilt app. If you are starting from scratch, Quilt’s [`create` command](../getting-started.md#creating-an-app) provides a tRPC template that will set up a tRPC-powered, server-rendering app for you. Just pick the [**tRPC template**](../getting-started.md#app-templates), or pass `--template trpc` to the `create` command.
+tRPC lets you define backend procedures in TypeScript and call them from your components with fully inferred input and output types, with no schema files or code generation. In a Quilt app you get three pieces:
 
-Because tRPC has both a client and server component, you’ll need to follow a few steps to use it in a [Quilt application](../projects/apps):
+- A tRPC **router**, served from your app's [Hono](./hono.md) server.
+- tRPC's React Query bindings, connected to Quilt's server rendering through [`@quilted/react-query`](./tanstack-query.md).
+- **`@quilted/trpc`**, which lets server rendering call your router directly instead of making HTTP requests to itself.
 
-1. [Create a tRPC router](#create-a-trpc-router)
-1. [Expose tRPC through your app server](#expose-trpc-through-your-app-server)
-1. [Render tRPC’s React providers](#render-trpcs-react-providers)
-1. [Use tRPC’s React hooks](#use-trpcs-react-hooks)
+> [!TIP]
+> Starting a new project? Run `pnpm create @quilted app --template trpc` to get everything in this guide already set up.
 
-To follow this guide, you’ll need a Quilt app with a [custom server](../projects/apps/server.md). You’ll also need to install [tRPC’s server and React dependencies](https://trpc.io/docs/react), and [`@quilted/react-query`](../../integrations/react-query/) (tRPC uses [`@tanstack/react-query`](https://tanstack.com/query/v4) for client-side data fetching):
+## Install
 
 ```bash
-# npm
-npm install --save-dev @trpc/client @trpc/server @trpc/react-query @tanstack/react-query @quilted/react-query
-# pnpm
-pnpm add --save-dev @trpc/client @trpc/server @trpc/react-query @tanstack/react-query @quilted/react-query
-# yarn
-yarn add --dev @trpc/client @trpc/server @trpc/react-query @tanstack/react-query @quilted/react-query
+pnpm add --save-dev @trpc/server @trpc/client @trpc/react-query @tanstack/react-query @quilted/react-query @quilted/trpc zod
 ```
 
-## Create a tRPC router
+`zod` is optional. It's only used here to validate procedure inputs. `@trpc/react-query` and `@tanstack/react-query` are React libraries, so your app needs Quilt's React-to-Preact aliasing. The app templates set it up for you, and [Using React libraries](./react-libraries.md) explains how it works.
 
-The first step in any tRPC project is [setting up a router](https://trpc.io/docs/quickstart). This process defines what queries and mutations are available through tRPC, and allows you to validate their inputs.
+## 1. Define a router
 
-As an example, let’s create a simple router that will respond to a `message` query by returning a friendly greeting. Assuming we have a Quilt app in the `app` directory, we could define our tRPC router in an `app/trpc.ts` file like so:
-
-```ts
-// app/trpc.ts
-
+```ts title="trpc.ts"
+import {z} from 'zod';
 import {initTRPC} from '@trpc/server';
 
 const t = initTRPC.create();
 
 export const appRouter = t.router({
-  message: t.procedure
-    .input((val: unknown) => {
-      if (typeof val === 'string') return val;
-      throw new Error(`Invalid input: ${typeof val}`);
-    })
-    .query(({input}) => `Hello, ${input}!`),
+  message: t.procedure.input(z.string()).query(({input}) => `Hello ${input}!`),
 });
 
-// Export type router type signature, not the router itself.
-// Our client-side code will use this type to infer the
-// procedures that are defined.
+// Export only the *type* to client code. Components never import the router itself.
 export type AppRouter = typeof appRouter;
 ```
 
-The rest of our app will use this router (and its associated TypeScript type) to get automatic type-safety.
+## 2. Serve the router from your app server
 
-## Expose tRPC through your app server
+Add a route to `server.tsx` that hands requests to tRPC's fetch adapter. Register it **before** the catch-all route that renders your app:
 
-tRPC needs to be accessible through an API endpoint on your server. If you have created a [“basic” Quilt app](../getting-started.md#app-templates), you will have a customizable server in your `app/server.tsx` file. You can add an `/api` path that will contain all of your tRPC procedures bya adding the following route to your [request router](../features/request-routing.md):
-
-```tsx
-// app/server.tsx
-
+```tsx title="server.tsx"
 import {Hono} from 'hono';
 import {fetchRequestHandler} from '@trpc/server/adapters/fetch';
 
@@ -66,221 +47,183 @@ import {appRouter} from './trpc.ts';
 
 const app = new Hono();
 
-app.all('/api/*', (c) => {
-  const request = c.req.raw;
-
-  return fetchRequestHandler({
+app.all('/api/*', (c) =>
+  fetchRequestHandler({
     endpoint: '/api',
-    req: request,
+    req: c.req.raw,
     router: appRouter,
     createContext: () => ({}),
-  });
-});
+  }),
+);
 
-// Other routes, like the one to render your React app, go here...
+// ...the `app.get('*')` route that renders your app (see below)
+
+export default app;
 ```
 
-For more details on setting up the tRPC server, you can read up on [tRPC’s `fetch` adaptor](https://trpc.io/docs/fetch), which supports the request and response format used by Quilt’s request router library.
+## 3. Create the tRPC React bindings
 
-## Render tRPC’s React providers
+```ts title="context/trpc.ts"
+import {createTRPCReact, type CreateTRPCReact} from '@trpc/react-query';
 
-tRPC provides a collection of [React providers and hooks](https://trpc.io/docs/react#client-side) to make use of procedures in your React components. In addition to its own providers, tRPC also uses [`@tanstack/react-query`](https://tanstack.com/query/v4) for client-side data fetching, so you will also need to use Quilt’s [react-query library](../../integrations/react-query/) for full server-side rendering of tRPC queries.
+import type {AppRouter} from '../trpc.ts';
 
-First, we will export tRPC’s React utilities from a shared location in our repo. These utilities include both the providers you need to wrap around your entire app, and the hooks that components in your app will use to make tRPC queries. We’ll create a `app/shared/trpc.ts` file for this, because the basic template creates handy aliases for files in the `shared` directory:
-
-```ts
-// app/shared/trpc.ts
-
-import {createTRPCReact} from '@trpc/react-query';
-
-// Get access to our app’s router type signature, which will
-// provide strong typing on the queries and mutations we can
-// perform.
-import {type AppRouter} from '../trpc.ts';
-
-export const trpc = createTRPCReact<AppRouter>();
+export const trpc: CreateTRPCReact<AppRouter, {}> =
+  createTRPCReact<AppRouter>();
 ```
 
-The basic app renders a number of “global” context providers in the main `app/App.tsx` module. We can add the necessary tRPC providers there as well:
+## 4. Create clients per environment
 
-```tsx
-// app/App.tsx
+The tRPC template keeps app-wide objects on an app context with one implementation for the browser and one for the server. The browser talks to `/api` over HTTP. The server uses `createDirectClient()` from `@quilted/trpc/server`, which calls your router's procedures in-process:
 
-import type {RenderableProps} from 'preact';
-import {useMemo} from 'preact/hooks';
-import {useInitialUrl} from '@quilted/quilt/navigation';
-
+```ts title="context/browser.ts"
 import {httpBatchLink} from '@trpc/client';
 import {QueryClient} from '@tanstack/react-query';
-import {ReactQueryContext} from '@quilted/react-query';
+import {Navigation} from '@quilted/quilt/navigation';
+import {Localization} from '@quilted/quilt/localize';
 
-import {trpc} from '~/shared/trpc.ts';
+import {trpc} from './trpc.ts';
+import type {AppContext} from './types.ts';
 
-// This is your default App component. When creating a template, it
-// will already be defined, so you will just need to wrap the main
-// part of your app in the Trpc component defined below.
-export default function App() {
-  return (
-    <AppContext>
-      <Trpc>{/* existing children of AppContext */}</Trpc>
-    </AppContext>
-  );
-}
+export class BrowserAppContext implements AppContext {
+  readonly navigation: Navigation;
+  readonly localization: Localization;
+  readonly trpc: AppContext['trpc'];
+  readonly queryClient: QueryClient;
 
-interface TrpcProps {}
-
-function Trpc({children}: RenderableProps<TrpcProps>) {
-  const initialUrl = useInitialUrl();
-
-  const queryClient = useMemo(() => new QueryClient(), []);
-
-  const trpcClient = useMemo(
-    () =>
-      trpc.createClient({
-        links: [
-          // We need to use an absolute URL so that queries will
-          // work during server-side rendering
-          httpBatchLink({url: new URL('/api', initialUrl).href}),
-        ],
-      }),
-    [initialUrl],
-  );
-
-  return (
-    <trpc.Provider client={trpcClient} queryClient={queryClient}>
-      <ReactQueryContext client={queryClient}>{children}</ReactQueryContext>
-    </trpc.Provider>
-  );
-}
-```
-
-## Use tRPC’s React hooks
-
-Now, for the important part: using tRPC to fetch data for our UI! We can use the `shared/trpc.ts` file we created earlier to access our strongly-typed hooks for querying tRPC data from any component in our app:
-
-```tsx
-import {trpc} from '~/shared/trpc.ts';
-
-export function Greeting() {
-  // Get the name to greet from the URL search params
-  const name = useCurrentUrl().searchParams.get('name');
-  const {data, isLoading} = trpc.message.useQuery(name ?? 'Unknown user');
-
-  return <p>{isLoading ? 'Loading...' : data}</p>;
-}
-```
-
-## Optimizing tRPC queries during server rendering
-
-Using the instructions in the rest of this guide, your tRPC queries will be run during [server side rendering](../features/server-rendering.md) so that the initial HTML content of your page includes all the necessary data. However, the tRPC “link” we created in the previous section connects using HTTP, the same way that tRPC will make queries during client-side rendering. Creating an HTTP request to satisfy these queries on the server is wasteful if you are implementing your tRPC server in the same application as your server-rendering code, as we are in the previous section.
-
-Quilt provides an additional set of utilities for optimizing this setup. It allows you to create a custom link during server rendering that will directly call your tRPC router, instead of calling it over HTTP. To get started, install the `@quilted/trpc` package:
-
-```bash
-npm install --save-dev @quilted/trpc
-# pnpm
-pnpm add --save-dev @quilted/trpc
-# yarn
-yarn add --dev @quilted/trpc
-```
-
-To use this optimization, you’ll need to accept a different tRPC link when server-rendering your app. You can add it as a prop to your root `App` component, and pass it through to tRPC’s context providers:
-
-```tsx
-// app/App.tsx
-
-import type {RenderableProps} from 'preact';
-import {useMemo} from 'preact/hooks';
-import {useInitialUrl} from '@quilted/quilt/navigation';
-
-import {httpBatchLink, type TRPCClient} from '@trpc/client';
-import {createTRPCReact} from '@trpc/react-query';
-
-import {QueryClient} from '@tanstack/react-query';
-import {ReactQueryContext} from '@quilted/react-query';
-
-import {trpc} from '~/shared/trpc.ts';
-
-export interface Props {
-  trpc?: TrpcProps['client'];
-}
-
-// This is your default App component. When creating a template, it
-// will already be defined, so you will just need to wrap the main
-// part of your app in the Trpc component defined below.
-export default function App({trpc}: Props) {
-  return (
-    <AppContext>
-      <Trpc client={trpc}>{/* existing children of AppContext */}</Trpc>
-    </AppContext>
-  );
-}
-
-interface TrpcProps {
-  client?: TRPCClient<any>;
-}
-
-function Trpc({client, children}: RenderableProps<TrpcProps>) {
-  const initialUrl = useInitialUrl();
-
-  const queryClient = useMemo(() => new QueryClient(), []);
-
-  // Use the custom client if it was provided, otherwise use the
-  // default HTTP-based client.
-  const trpcClient = useMemo(
-    () =>
-      client ??
-      trpc.createClient({
-        links: [
-          // We need to use an absolute URL so that queries will
-          // work during server-side rendering
-          httpBatchLink({url: new URL('/api', initialUrl).href}),
-        ],
-      }),
-    [initialUrl],
-  );
-
-  return (
-    <trpc.Provider client={trpcClient} queryClient={queryClient}>
-      <ReactQueryContext client={queryClient}>{children}</ReactQueryContext>
-    </trpc.Provider>
-  );
-}
-```
-
-Then, in your server entrypoint, pass in your custom link. You’ll use your tRPC router (the object created with `t.router()`) to create a “direct” tRPC connection using the utilities in `@quilted/trpc`:
-
-```tsx
-import {createDirectClient} from '@quilted/trpc/server';
-import {fetchRequestHandler} from '@trpc/server/adapters/fetch';
-import type {} from '@quilted/cloudflare';
-
-import App from './App.tsx';
-import {appRouter} from './trpc.ts';
-
-const router = new RequestRouter();
-
-// Make sure to keep your existing tRPC HTTP routes, as they
-// will be used when your app runs on the client.
-router.any(
-  'api',
-  (request) => {
-    return fetchRequestHandler({
-      endpoint: '/api',
-      req: request,
-      router: appRouter,
-      createContext: () => ({}),
+  constructor() {
+    this.navigation = new Navigation();
+    this.localization = new Localization(navigator.language);
+    this.queryClient = new QueryClient();
+    this.trpc = trpc.createClient({
+      links: [httpBatchLink({url: new URL('/api', window.location.href).href})],
     });
-  },
-  {exact: false},
-);
-
-const reactHandler = createServerRender(
-  () => <App trpc={createDirectClient(appRouter)} />,
-  {
-    assets: createBrowserAssets(),
-  },
-);
+  }
+}
 ```
 
-That’s it! Your application code and tRPC procedures don’t need to change to make use of this optimization, they’ll just benefit from the direct JavaScript calls during server-rendering.
+```ts title="context/server.ts"
+import {QueryClient} from '@tanstack/react-query';
+import {createDirectClient} from '@quilted/trpc/server';
+import {Navigation} from '@quilted/quilt/navigation';
+import {Localization, parseAcceptLanguageHeader} from '@quilted/quilt/localize';
+
+import {appRouter} from '../trpc.ts';
+import type {AppContext} from './types.ts';
+
+export class ServerAppContext implements AppContext {
+  readonly navigation: Navigation;
+  readonly localization: Localization;
+  readonly trpc: AppContext['trpc'];
+  readonly queryClient: QueryClient;
+
+  constructor(request: Request) {
+    this.navigation = new Navigation(request.url);
+    this.localization = new Localization(
+      parseAcceptLanguageHeader(request.headers.get('Accept-Language') ?? '') ??
+        'en',
+    );
+    // Calls procedures in-process instead of over HTTP.
+    this.trpc = createDirectClient(appRouter);
+    // A fresh QueryClient per request, so users never share cached data.
+    this.queryClient = new QueryClient();
+  }
+}
+```
+
+```ts title="context/types.ts"
+import type {TRPCClient} from '@trpc/client';
+import type {QueryClient} from '@tanstack/react-query';
+import type {Navigation} from '@quilted/quilt/navigation';
+import type {Localization} from '@quilted/quilt/localize';
+
+import type {AppRouter} from '../trpc.ts';
+
+export interface AppContext {
+  readonly navigation: Navigation;
+  readonly localization: Localization;
+  readonly trpc: TRPCClient<AppRouter>;
+  readonly queryClient: QueryClient;
+}
+```
+
+Your `browser.tsx` creates a `BrowserAppContext` and hydrates `<App context={context} />`. Your server's catch-all route creates a `ServerAppContext` from the incoming request and renders the same `App`:
+
+```tsx title="server.tsx"
+import {renderAppToHTMLResponse} from '@quilted/quilt/server';
+import {BrowserAssets} from 'quilt:module/assets';
+
+const assets = new BrowserAssets();
+
+app.get('*', async (c) => {
+  const request = c.req.raw;
+
+  const [{App}, {ServerAppContext}] = await Promise.all([
+    import('./App.tsx'),
+    import('./context/server.ts'),
+  ]);
+
+  return renderAppToHTMLResponse(
+    <App context={new ServerAppContext(request)} />,
+    {request, assets},
+  );
+});
+```
+
+## 5. Render the providers
+
+Wrap your app in tRPC's provider and `ReactQueryContext` from `@quilted/react-query`. The provider is what makes tRPC queries run during server rendering and serializes their results into the HTML:
+
+```tsx title="App.tsx"
+import {QuiltFrameworkContext} from '@quilted/quilt/context';
+import {ReactQueryContext} from '@quilted/react-query';
+
+import {trpc} from './context/trpc.ts';
+import type {AppContext} from './context/types.ts';
+
+export function App({context}: {context: AppContext}) {
+  return (
+    <QuiltFrameworkContext
+      navigation={context.navigation}
+      localization={context.localization}
+    >
+      <trpc.Provider client={context.trpc} queryClient={context.queryClient}>
+        <ReactQueryContext client={context.queryClient}>
+          {/* Your routes */}
+        </ReactQueryContext>
+      </trpc.Provider>
+    </QuiltFrameworkContext>
+  );
+}
+```
+
+## 6. Query from components
+
+Use the **suspense** variants of tRPC's hooks for data that should be server-rendered:
+
+```tsx title="features/home/Home.tsx"
+import {trpc} from '~/context/trpc.ts';
+
+export default function Home() {
+  const [message] = trpc.message.useSuspenseQuery('world');
+
+  return <p>{message}</p>;
+}
+```
+
+On the server, the component suspends until `createDirectClient()` resolves the query. Quilt waits for it, renders the result, and serializes the query cache into the page. In the browser, the cache is hydrated before your components render, so the query doesn't run again.
+
+Mutations work exactly as in any tRPC app: `trpc.someMutation.useMutation()`, sent over HTTP through `httpBatchLink`.
+
+## Gotchas
+
+- **Use `useSuspenseQuery` for server-rendered data.** Non-suspense `useQuery` doesn't fetch during server rendering, so it renders its loading state and fetches only after hydration. Make sure a `<Suspense>` boundary sits above suspending components. The template's `Frame` component renders one around every route.
+- **Direct calls skip `createContext`.** `createDirectClient()` calls procedures with an empty context object (`{}`). If your procedures depend on context (such as the current user or a database handle), make them handle that case during server rendering, or build the needed values into your router.
+- **Use an absolute URL for `httpBatchLink`.** The browser context resolves `/api` against `window.location.href`. If you ever create an HTTP client on the server, it needs an absolute URL too.
+- **One `QueryClient` per request.** Never create the server's `QueryClient` at module scope, or cached data will leak between users.
+
+## Next steps
+
+- Read the [TanStack Query guide](./tanstack-query.md) for cache configuration and other ways to fetch data with it.
+- Learn about [tRPC procedures](https://trpc.io/docs/server/procedures) and [input validation](https://trpc.io/docs/server/validators).
+- Deploy your app to [Node.js](../deploy/node.md) or [Cloudflare](../deploy/cloudflare.md).

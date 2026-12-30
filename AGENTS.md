@@ -24,16 +24,18 @@ All packages and integrations are managed as a **pnpm workspace** (see `pnpm-wor
 
 All commands are run from the repository root with **pnpm**.
 
-| Command             | What it does                                                        |
-| ------------------- | ------------------------------------------------------------------- |
-| `pnpm test`         | Run unit tests with Vitest (watch mode in terminal)                 |
-| `pnpm test.e2e`     | Run E2E tests with Vitest + Playwright                              |
-| `pnpm type-check`   | TypeScript build check across all packages (`tsc --build`)          |
-| `pnpm lint`         | Check formatting with Prettier                                      |
-| `pnpm format`       | Auto-fix formatting with Prettier                                   |
-| `pnpm build`        | Production build (Rollup first, then all other packages)            |
-| `pnpm changeset`    | Create a changeset entry for your changes (required before merging) |
-| `pnpm version-bump` | Bump versions from pending changesets                               |
+| Command              | What it does                                                        |
+| -------------------- | ------------------------------------------------------------------- |
+| `pnpm test`          | Run unit tests with Vitest (watch mode in terminal)                 |
+| `pnpm test.e2e`      | Run E2E tests with Vitest + Playwright                              |
+| `pnpm type-check`    | TypeScript build check across all packages (`tsc --build`)          |
+| `pnpm lint`          | Check formatting with Prettier                                      |
+| `pnpm format`        | Auto-fix formatting with Prettier                                   |
+| `pnpm build`         | Production build (Rollup first, then all other packages)            |
+| `pnpm changeset`     | Create a changeset entry for your changes (required before merging) |
+| `pnpm check.changes` | Check that changed packages have JSDoc, docs, and a changeset       |
+| `pnpm docs.check`    | Check docs for broken links, unlisted pages, and missing READMEs    |
+| `pnpm version-bump`  | Bump versions from pending changesets                               |
 
 > **Build order matters.** The `build` script intentionally builds `@quilted/rollup` before everything else, because other packages depend on it: `pnpm --filter rollup run build && pnpm --filter !rollup run build`.
 
@@ -88,11 +90,38 @@ Templates for all three are available via `pnpm create @quilted <app|package|ser
 ## Making changes
 
 1. **Edit source** in `packages/<name>/source/` or `integrations/<name>/source/`.
-2. **Run checks** — `pnpm type-check && pnpm test && pnpm lint`.
+2. **Update JSDoc, the package README, and `documentation/`** in the same change — see below.
 3. **Create a changeset** — `pnpm changeset`. Select the affected packages and describe the change. Edit the generated `.changeset/*.md` file to provide context.
-4. **Open a PR.** The changeset bot will create a version-bump PR automatically once your changes land on `main`.
+4. **Run checks** — `pnpm type-check && pnpm test && pnpm lint && pnpm check.changes && pnpm docs.check`.
+5. **Open a PR.** The changeset bot will create a version-bump PR automatically once your changes land on `main`.
 
-Changesets are **required** for any change that affects a published package. Omit them only for docs-only or internal tooling changes.
+Changesets are **required** for any change to a published package’s source or `package.json`. Omit them only for changes that touch nothing but `documentation/`, tests, or internal tooling.
+
+### Keeping code, docs, and changesets together
+
+A change to a package isn’t done until four things agree: the **code**, its **JSDoc**, the **Markdown** that documents it, and a **changeset** for its CHANGELOG. Treat them as one unit of work — never leave docs “for a follow-up”.
+
+| When you…                                    | Also update                                                                                                                          |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Add or change an exported function/type/etc. | Its `/** … */` JSDoc (what it does, params/options, defaults, an `@example` for anything non-obvious). Every new export needs one.   |
+| Add, rename, or remove an export or entry    | The package `README.md` (usage + examples) and every `documentation/` page that mentions it — `grep -r <name> documentation/`.       |
+| Change behaviour, defaults, or options       | The JSDoc and the docs that describe the old behaviour. Search for the option name; stale examples are worse than missing ones.      |
+| Add a new docs page                          | List it in [`documentation/README.md`](./documentation/README.md), the docs table of contents (and the site sidebar).                |
+| Change anything in a published package       | A changeset naming the package, written for users reading the CHANGELOG: what changed, why, and how to migrate for breaking changes. |
+
+Where things are documented:
+
+- **JSDoc** on the export itself — the reference for editors and source readers.
+- **`packages/<name>/README.md`** — the package page on the docs site and on npm. Its first paragraph is the package summary shown in listings.
+- **`documentation/**/\*.md`** — guides. The docs site (`sites/docs`) renders these, plus every README and CHANGELOG, so everything on the site is backed by a Markdown file in this repo. Link between them with relative paths (`../features/routing.md`, `../../packages/quilt/README.md`) so links work on GitHub and the site alike.
+- **`.changeset/*.md`** — becomes the package’s `CHANGELOG.md` entry, shown on the site’s changelog pages.
+
+Two checks enforce this, locally and in CI:
+
+- **`pnpm check.changes`** compares your branch (including uncommitted work) with `main`. For each published package whose source or `package.json` changed, it fails when no changeset names the package, when a newly added export has no JSDoc, or when an export was added/removed and neither the README nor any `documentation/` page changed. If a public-API change truly needs no docs, add `<!-- no-docs: <reason> -->` to the changeset.
+- **`pnpm docs.check`** builds the docs content the way the site does and fails on links to pages or packages that don’t exist, docs pages missing from `documentation/README.md`, empty pages, and published packages without a README.
+
+Claude Code runs `check.changes` automatically as a `Stop` hook (`.claude/settings.json`); when it reports problems, fix them before finishing rather than explaining them away.
 
 When creating a new package, use `pnpm create @quilted package` to scaffold the package, which uses the public version of the `@quilted/create` package to create the package (so meta!).
 
@@ -182,5 +211,9 @@ Human-readable guides live in [`documentation/`](./documentation/):
 - [`tools.md`](./documentation/tools.md) — pnpm, Vite, Rollup, Vitest, Prettier, tsx
 - `features/` — routing, async, GraphQL, HTML, HTTP, localization, server rendering, workers, styles, etc.
 - `projects/` — app, package, and service deep-dives
-- `integrations/` — Hono, HTMX, Tailwind, tRPC, Web Vitals
+- `build-tools/` — Vite, Cloudflare’s Vite plugin, Rollup, Vitest, TypeScript, other runtimes
+- `integrations/` — guides for using Quilt alongside other libraries (Hono, Tailwind, TanStack Query, tRPC, and more)
+- `deploy/` — Cloudflare, Node.js, Fly.io
 - `technology/` — Preact, TypeScript, GraphQL background
+
+[`documentation/README.md`](./documentation/README.md) is the table of contents, and the source of the docs site’s sidebar. The site itself lives in [`sites/docs`](./sites/docs/README.md).

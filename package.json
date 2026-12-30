@@ -14,6 +14,8 @@
     "lint": "prettier --check --cache .",
     "format": "prettier --write --cache .",
     "type-check": "tsc --build --pretty",
+    "check.changes": "node ./scripts/check-changes.ts",
+    "docs.check": "pnpm --filter @quilted/internal-docs-site run check",
     "build": "pnpm --filter rollup run build && pnpm --filter '!rollup' --filter '!template-*' run build",
     "version-bump": "changeset version && pnpm install --no-frozen-lockfile",
     "deploy": "pnpm publish -r",

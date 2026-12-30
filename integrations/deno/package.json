@@ -1,5 +1,6 @@
 {
   "name": "@quilted/deno",
+  "description": "A small Rollup runtime that builds Quilt apps and services to run on Deno, serving your Hono app with Deno.serve().",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

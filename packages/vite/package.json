@@ -1,5 +1,6 @@
 {
   "name": "@quilted/vite",
+  "description": "Vite plugins for developing Quilt apps and packages, with fast server rendering, hot reloading, and Quilt’s magic modules in the dev server and Vitest.",
   "type": "module",
   "license": "MIT",
   "publishConfig": {

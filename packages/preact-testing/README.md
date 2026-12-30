@@ -1,7 +1,5 @@
 # `@quilted/preact-testing`
 
-> Docs are still a work in progress!
-
 A library for testing Preact components with a focus on type safety and clear component boundaries.
 
 ## Table of contents

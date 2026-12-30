@@ -1,5 +1,6 @@
 {
   "name": "@quilted/preact-async",
+  "description": "Small Preact hooks and components for loading data and code asynchronously, with server rendering and hydration built in.",
   "type": "module",
   "version": "0.1.26",
   "repository": {

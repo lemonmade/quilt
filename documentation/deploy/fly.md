@@ -1,19 +1,44 @@
-# Deploy to Fly.io
+# Deploying to Fly.io
 
-[Fly.io](https://fly.io) lets you deploy full-stack applications with an [intuitive CLI](https://fly.io/docs/flyctl/) and [easy-to-use deploy configuration](https://fly.io/docs/reference/configuration/). Fly.io makes it easy to deploy Node applications, and Quilt produces Node outputs by default, so the two work great together.
+Package a Quilt app or service's Node.js build into a small Docker image and deploy it to Fly.io.
+
+[Fly.io](https://fly.io) deploys applications from Docker images, with an [intuitive CLI](https://fly.io/docs/flyctl/) and [simple configuration](https://fly.io/docs/reference/configuration/). Quilt builds [Node.js servers](./node.md) by default, so the two work great together.
+
+## Before you begin
+
+Make sure you have [created a Quilt project](../getting-started.md), and installed [flyctl, the Fly.io command line interface](https://fly.io/docs/flyctl/install/).
+
+If your project is part of a monorepo, run all the commands in this guide from your app's or service's directory, not from the root of your workspace. Your `Dockerfile` and `fly.toml` also go in that directory.
 
 ## Deploying an app
 
-Before you begin, make sure you have [created a Quilt application](../getting-started.md). You’ll also need to install [flyctl, the Fly.io command line interface](https://fly.io/docs/flyctl/).
+### Serve your browser assets
 
-You can deploy the server created by Quilt’s [automatic server-side rendering feature](./TODO) to Fly as a Node application. The default Node application produced by Quilt will also service your browser assets.
+Your app's Node.js server needs to serve its own browser assets on Fly.io. Add the `serveStaticAppAssets()` middleware to your server entry, as described in [Serving browser assets](./node.md#serving-browser-assets):
 
-We’re going to use a [Dockerfile](https://fly.io/docs/getting-started/dockerfile/). While Fly is able to deploy a Node application without any extra configuration on your part, we like to explicitly define a Dockerfile to keep the resulting “build image” as small as possible. Quilt creates tiny bundles, even for the server, and inlines dependencies by default, so you can get a much tinier (and faster) server with a little extra configuration.
+```tsx title="server.tsx"
+import {Hono} from 'hono';
+import {serveStaticAppAssets} from '@quilted/quilt/hono/node';
 
-Create a file called `Dockerfile` at the root of your application, and include this content:
+const app = new Hono();
 
-```dockerfile
-FROM node:16-bullseye-slim as base
+if (process.env.NODE_ENV === 'production') {
+  app.all('/assets/*', serveStaticAppAssets(import.meta.url));
+}
+
+// ...your rendering handler
+
+export default app;
+```
+
+### Create a Dockerfile
+
+This guide builds your app outside of Docker, then copies the output into a slim Node.js image. Quilt bundles your app's dependencies into the server build (see [Bundling dependencies](./node.md#bundling-dependencies)), so the image doesn't need a `node_modules` directory.
+
+Create a `Dockerfile` in your app's directory:
+
+```dockerfile title="Dockerfile"
+FROM node:24-slim
 
 WORKDIR /app
 
@@ -21,105 +46,67 @@ COPY package.json .
 COPY build/assets build/assets
 COPY build/server build/server
 
-ENV NODE_ENV production
+ENV NODE_ENV=production
+ENV PORT=8080
 
 CMD ["node", "./build/server/server.js"]
 ```
 
-This Dockerfile assumes that you will build your application outside the Docker image, and then copies the files you need at runtime into the image (the `COPY` statements). It uses a slim base Docker image that includes Node 16 (the `FROM` statement), and has the container run the server output file with node when it starts up (the `CMD` statement).
+The `COPY` statements add the files your server needs at runtime: the server build in `build/server`, and the browser assets it serves from `build/assets`. The `package.json` file tells Node.js to treat the built `.js` files as ES modules. The server listens on the port from the `PORT` environment variable, which this image sets to `8080`.
 
-Next, you’ll use flyctl to create a new application on Fly. Run the Fly launch command to get started:
+> [!NOTE]
+> Because the image copies files from `build`, make sure that directory isn't excluded by a `.dockerignore` file in your app's directory.
 
-```bash
-fly launch
-```
+### Create the Fly.io app
 
-> **Note:** if you are working on an app that is part of a [monorepo](./TODO), you’ll want to run the `fly launch` command from inside the app’s directory, **not** from the root of your project. Your `Dockerfile` should also be placed in the root of your application, not the root of your workspace.
-
-Follow the prompts to get started. You’ll be asked to name your app, and to configure some aspects of your deployment. You will also be asked whether you want to deploy your application right away — select “No” for now, so we can review the output before we deploy.
-
-If you look at your app, you should see a new `fly.toml` file. This file configures how Fly [deploys your application](https://fly.io/docs/reference/configuration/).
-
-There’s lots of interesting things you can configure in here, but for now, we just need to add one thing: an environment variable specifying the port for our application to listen on. Find (or add) an `env` section in your `fly.toml`, and add a `PORT` environment variable specifying `8080`, the port Fly will forward requests to.
-
-```toml
-# More content above...
-
-[env]
-PORT = "8080"
-
-# And more content below!
-```
-
-You’re now ready to deploy! Run the following command to build your app, and then hand it off the Fly to deploy:
+Run the launch command to create a new app on Fly.io:
 
 ```bash
-pnpm quilt build && flyctl deploy
+fly launch --no-deploy
 ```
 
-> **Note:** if you’re deploying an application in a monorepo, run `flyctl deploy` from the root of your workspace, and append the path to your application. For example, if your app is in `./app`, run `pnpm quilt build && flyctl deploy app`.
+Follow the prompts to name your app and choose a region. Fly.io detects your `Dockerfile` and writes a [`fly.toml`](https://fly.io/docs/reference/configuration/) file that configures the deployment. Make sure its `internal_port` matches the port your server listens on:
 
-You’ll see Quilt building your application, followed by Fly building your Docker image and deploying it to their platform. Once the deploy command completes successfully, you can visit your new application at its new home on the internet! A quick way to see it is to run the `flyctl open` command (or `flyctl open --config ./path/to/fly.toml`, if running in a monorepo).
+```toml title="fly.toml"
+[http_service]
+  internal_port = 8080
+```
 
-Have fun building your new application!
+### Deploy
+
+Build your app, then deploy it:
+
+```bash
+pnpm build
+fly deploy
+```
+
+Fly.io builds your Docker image and deploys it. When the command finishes, run `fly open` to visit your app.
 
 ## Deploying a service
 
-Before you begin, make sure you have [created a Quilt service](../getting-started.md). You’ll also need to install [flyctl, the Fly.io command line interface](https://fly.io/docs/flyctl/).
+A [service](../projects/services/README.md) is built to `build/output`, named after your entry file. Create a `Dockerfile` that copies that directory:
 
-You can deploy a backend service written with Quilt to Fly as a Node application. Quilt builds your service for Node by default, so it’s a few short steps to get your application online.
-
-We’re going to use a [Dockerfile](https://fly.io/docs/getting-started/dockerfile/). While Fly is able to deploy a Node application without any extra configuration on your part, we like to explicitly define a Dockerfile to keep the resulting “build image” as small as possible. Quilt creates tiny bundles, even for the server, and inlines dependencies by default, so you can get a much tinier (and faster) server with a little extra configuration.
-
-Create a file called `Dockerfile` at the root of your application, and include this content:
-
-```dockerfile
-FROM node:16-bullseye-slim as base
+```dockerfile title="Dockerfile"
+FROM node:24-slim
 
 WORKDIR /app
 
 COPY package.json .
-COPY build/assets build/assets
-COPY build/server build/server
+COPY build/output build/output
 
-ENV NODE_ENV production
+ENV NODE_ENV=production
 
-CMD ["node", "./build/runtime/index.js"]
+CMD ["node", "./build/output/server.js"]
 ```
 
-This Dockerfile assumes that you will build your application outside the Docker image, and then copies the files you need at runtime into the image (the `COPY` statements). It uses a slim base Docker image that includes Node 16 (the `FROM` statement), and has the container run the server output file with node when it starts up (the `CMD` statement).
+> [!WARNING]
+> The Node.js server Quilt generates for a service listens on port `3000`, and doesn't read the `PORT` environment variable. Set `internal_port = 3000` in your `fly.toml`, or start the server yourself as shown in [Deploying a service](./node.md#deploying-a-service) on Node.js.
 
-Next, you’ll use flyctl to create a new application on Fly. Run the Fly launch command to get started:
+Then create and deploy the Fly.io app:
 
 ```bash
-fly launch
+fly launch --no-deploy
+pnpm build
+fly deploy
 ```
-
-> **Note:** if you are working on a service that is part of a [monorepo](./TODO), you’ll want to run the `fly launch` command from inside the service’s directory, **not** from the root of your project. Your `Dockerfile` should also be placed in the root of your service, not the root of your workspace.
-
-Follow the prompts to get started. You’ll be asked to name your server-side code, and to configure some aspects of your deployment. You will also be asked whether you want to deploy your application right away — select “No” for now, so we can review the output before we deploy.
-
-If you look at your app, you should see a new `fly.toml` file. This file configures how Fly [deploys your service](https://fly.io/docs/reference/configuration/).
-
-There’s lots of interesting things you can configure in here, but for now, we just need to add one thing: an environment variable specifying the port for our application to listen on. Find (or add) an `env` section in your `fly.toml`, and add a `PORT` environment variable specifying `8080`, the port Fly will forward requests to.
-
-```toml
-# More content above...
-
-[env]
-PORT = "8080"
-
-# And more content below!
-```
-
-You’re now ready to deploy! Run the following command to build your app, and then hand it off the Fly to deploy:
-
-```bash
-pnpm quilt build && flyctl deploy
-```
-
-> **Note:** if you’re deploying an service in a monorepo, run `flyctl deploy` from the root of your workspace, and append the path to your service. For example, if your app is in `./api`, run `pnpm quilt build && flyctl deploy api`.
-
-You’ll see Quilt building your workspace, followed by Fly building your Docker image and deploying it to their platform. Once the deploy command completes successfully, you can visit your new application at its new home on the internet! A quick way to see it is to run the `flyctl open` command (or `flyctl open --config ./path/to/fly.toml`, if running in a monorepo).
-
-Have fun building your new service!

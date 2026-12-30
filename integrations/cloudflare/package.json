@@ -1,5 +1,6 @@
 {
   "name": "@quilted/cloudflare",
+  "description": "Small Rollup runtimes that build Quilt apps and services for Cloudflare Workers, with your Hono app as the Worker and browser assets ready for Workers Static Assets.",
   "type": "module",
   "version": "0.7.1",
   "license": "MIT",

@@ -1,5 +1,7 @@
 # `@quilted/preact-async`
 
+Small Preact hooks and components for loading data and code asynchronously, with server rendering and hydration built in.
+
 ```tsx
 import {useAsync} from '@quilted/preact-async';
 

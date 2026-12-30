@@ -1,0 +1,485 @@
+.Home {
+  overflow-x: clip;
+}
+
+/* #region Hero */
+
+.Hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  align-items: center;
+  gap: 56px;
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 72px 24px 56px;
+}
+
+.Hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.Hero-tag {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.Hero-title {
+  margin-top: 18px;
+  font-size: clamp(2.8rem, 6.2vw, 4.9rem);
+  font-weight: 720;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+
+.Hero-title em {
+  position: relative;
+  font-style: italic;
+  font-variation-settings:
+    'SOFT' 100,
+    'WONK' 1;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* A hand-stitched underline. */
+.Hero-title em::after {
+  content: '';
+  position: absolute;
+  left: 2%;
+  right: 2%;
+  bottom: -0.04em;
+  height: 0.09em;
+  background-image: linear-gradient(
+    90deg,
+    var(--thread) 0 0.32em,
+    transparent 0.32em 0.52em
+  );
+  background-size: 0.52em 100%;
+  border-radius: 99px;
+}
+
+.Hero-lede {
+  max-width: 34rem;
+  margin-top: 22px;
+  color: var(--text-soft);
+  font-size: 1.2rem;
+  line-height: 1.6;
+}
+
+.Hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 32px;
+}
+
+.Hero-command {
+  margin-top: 22px;
+}
+
+.Hero-art {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.Hero-art::before {
+  content: '';
+  position: absolute;
+  inset: 6% -4% -2% 4%;
+  border-radius: 40% 60% 55% 45% / 50% 40% 60% 50%;
+  background:
+    radial-gradient(circle at 30% 30%, var(--fabric-lilac), transparent 60%),
+    radial-gradient(circle at 70% 70%, var(--fabric-mint), transparent 60%);
+  filter: blur(40px);
+  opacity: 0.55;
+}
+
+.Hero-quiltWrap {
+  position: relative;
+  width: min(100%, 470px);
+  transform: rotate(-3deg);
+  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.Hero-quiltWrap:hover {
+  transform: rotate(-1deg) scale(1.01);
+}
+
+.Hero-quilt {
+  --quilt-gap: 0px;
+  padding: 12px;
+  border-radius: 26px;
+  background: var(--fabric-rose);
+  box-shadow: var(--shadow-large);
+}
+
+/* Binding stitches around the quilt's border. */
+.Hero-quilt::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border: 2px dashed rgb(255 255 255 / 0.75);
+  border-radius: 21px;
+  pointer-events: none;
+}
+
+.Hero-quilt .Quilt-block:hover {
+  position: relative;
+  z-index: 1;
+  transform: scale(1.08) rotate(3deg);
+  box-shadow: var(--shadow);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.Hero-thread {
+  position: absolute;
+  right: -14%;
+  bottom: -16%;
+  width: 60%;
+  transform: rotate(8deg);
+}
+
+.Hero-needle {
+  position: absolute;
+  right: -11%;
+  bottom: 20%;
+  width: 18%;
+  animation: needle-bob 3.6s ease-in-out infinite;
+}
+
+@keyframes needle-bob {
+  50% {
+    transform: translate(-6px, 6px) rotate(-4deg);
+  }
+}
+
+/* #endregion */
+
+/* #region Sections */
+
+.Section {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding: 72px 24px 0;
+}
+
+.Section-header {
+  max-width: 44rem;
+  margin-bottom: 32px;
+}
+
+.Section-header h2,
+.CodeShowcase h2,
+.PackagesTeaser h2 {
+  margin-top: 10px;
+  font-size: clamp(1.9rem, 3.6vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.Section-header > p:not(.Eyebrow) {
+  margin-top: 14px;
+  color: var(--text-soft);
+  font-size: 1.1rem;
+}
+
+.FeatureGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.FeatureCard {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  padding: 24px 22px 22px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.FeatureCard:hover {
+  color: var(--text);
+}
+
+.FeatureCard-block {
+  margin-bottom: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow-small);
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.FeatureCard:hover .FeatureCard-block {
+  transform: rotate(90deg);
+}
+
+.FeatureCard h3 {
+  font-size: 1.22rem;
+}
+
+.FeatureCard p {
+  color: var(--text-soft);
+  font-size: 0.94rem;
+  line-height: 1.55;
+}
+
+.CodeShowcase {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 48px;
+  align-items: center;
+}
+
+.CodeShowcase-copy > p:not(.Eyebrow) {
+  margin-top: 14px;
+  color: var(--text-soft);
+  font-size: 1.08rem;
+}
+
+.CodeShowcase-copy .TextLink {
+  margin-top: 20px;
+}
+
+.CodeShowcase-code {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 26px;
+  background: repeating-linear-gradient(
+    45deg,
+    color-mix(in srgb, var(--fabric-lavender) 55%, transparent) 0 12px,
+    color-mix(in srgb, var(--fabric-lavender) 30%, transparent) 12px 24px
+  );
+  box-shadow: var(--shadow);
+}
+
+.CodeShowcase-code .CodeTabs {
+  padding: 0 4px;
+}
+
+.CodeShowcase-code .CodeTabs button {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  color: var(--text-soft);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.CodeShowcase-code .CodeTabs button[aria-selected='true'] {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.CodeShowcase-panel {
+  max-width: none;
+}
+
+.CodeShowcase-panel .CodeBlock {
+  box-shadow: var(--shadow-small);
+}
+
+.CodeShowcase-panel .CodeBlock-title {
+  display: none;
+}
+
+.CodeShowcase-panel pre {
+  min-height: 420px;
+}
+
+.ProjectGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.ProjectCard {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 26px;
+}
+
+.ProjectCard .QuiltBlock {
+  margin-bottom: 6px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: var(--shadow-small);
+}
+
+.ProjectCard h3 {
+  font-size: 1.45rem;
+}
+
+.ProjectCard h3 a {
+  position: relative;
+  z-index: 1;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.ProjectCard h3 a::before {
+  content: '';
+  position: absolute;
+  inset: -200px;
+}
+
+.ProjectCard:has(h3 a:hover) {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
+}
+
+.ProjectCard p {
+  color: var(--text-soft);
+}
+
+.ProjectCard-command {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface-sunken);
+  color: var(--text-soft);
+  font-size: 0.8rem;
+}
+
+.Pillars {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.Pillar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 6px 18px;
+  padding: 24px 22px;
+}
+
+.Pillar .QuiltBlock {
+  grid-row: span 2;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--shadow-small);
+}
+
+.Pillar h3 {
+  font-size: 1.35rem;
+}
+
+.Pillar p {
+  color: var(--text-soft);
+  font-size: 0.96rem;
+  line-height: 1.55;
+}
+
+.PackagesTeaser {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: 40px;
+  margin-top: 88px;
+  padding: 40px;
+  max-width: calc(var(--content-width) - 48px);
+}
+
+.PackagesTeaser > div > p:not(.Eyebrow) {
+  margin-top: 12px;
+  color: var(--text-soft);
+  font-size: 1.05rem;
+}
+
+.PackagesTeaser-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin: 20px 0 24px;
+  color: var(--text-soft);
+  font-size: 0.92rem;
+}
+
+.PackagesTeaser-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.PackagesTeaser-quilt {
+  box-shadow: var(--shadow);
+  transform: rotate(2deg);
+}
+
+/* #endregion */
+
+@media (max-width: 1080px) {
+  .FeatureGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .Hero,
+  .CodeShowcase,
+  .PackagesTeaser,
+  .Pillars {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .Hero {
+    padding-top: 40px;
+    gap: 40px;
+  }
+
+  .Hero-art {
+    order: -1;
+  }
+
+  .Hero-quiltWrap {
+    width: min(78%, 360px);
+  }
+
+  .ProjectGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .PackagesTeaser {
+    margin-left: 16px;
+    margin-right: 16px;
+    padding: 28px 22px;
+  }
+}
+
+@media (max-width: 560px) {
+  .Hero,
+  .Section {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .FeatureGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .Hero-actions .Button {
+    flex: 1 1 auto;
+  }
+
+  .Hero-command {
+    display: flex;
+  }
+
+  .CodeShowcase-panel pre {
+    min-height: 0;
+  }
+}

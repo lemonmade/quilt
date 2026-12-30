@@ -5,11 +5,14 @@ packages:
   - integrations/*
   - packages/*
   - packages/create/templates/*
+  - sites/*
   - tests/e2e
   - tests/e2e/fixtures/*
 
 allowBuilds:
   esbuild: true
+  # The Workers runtime behind the docs site's `vite dev` and `wrangler`.
+  workerd: true
 
 # Keep the Preact and Hono ecosystems on a single version across the whole
 # tree. Without this, the published `@quilted/quilt` that the create templates

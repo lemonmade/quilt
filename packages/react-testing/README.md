@@ -1,7 +1,5 @@
 # `@quilted/react-testing`
 
-> Docs are still a work in progress!
-
 A library for testing React components with a focus on type safety and clear component boundaries.
 
 ## Table of contents

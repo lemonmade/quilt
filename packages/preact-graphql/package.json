@@ -1,5 +1,6 @@
 {
   "name": "@quilted/preact-graphql",
+  "description": "Lightweight Preact hooks for GraphQL queries and mutations, with signal-based results, suspense, caching and server rendering support.",
   "type": "module",
   "version": "0.2.2",
   "repository": {

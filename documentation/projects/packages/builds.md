@@ -193,7 +193,7 @@ export function shout(message: string) {
 }
 ```
 
-The following built files will be created when running [`quilt build`](../../cli/build.md):
+The following built files will be created when you run your package’s `build` script (`rollup --config ./rollup.config.js`):
 
 ```ts
 // ./build/esnext/index.esnext

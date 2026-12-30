@@ -13,6 +13,19 @@ jobs:
       - uses: ./.github/workflows/actions/prepare
       - run: pnpm run lint
 
+  changes:
+    name: Code, docs & changesets 🧵
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # The check compares against where the branch left main.
+          fetch-depth: 0
+      - uses: ./.github/workflows/actions/prepare
+      - run: pnpm run check.changes
+      - run: pnpm run docs.check
+
   type-check:
     name: Type check 🧮
     runs-on: ubuntu-latest

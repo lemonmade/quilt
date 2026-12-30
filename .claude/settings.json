@@ -6,7 +6,22 @@
       "Bash(pnpm lint)",
       "Bash(pnpm type-check)",
       "Bash(pnpm format)",
-      "Bash(pnpm build)"
+      "Bash(pnpm build)",
+      "Bash(pnpm check.changes)",
+      "Bash(pnpm docs.check)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/check-changes.ts\" --hook",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   }
 }

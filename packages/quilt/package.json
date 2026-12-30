@@ -1,5 +1,6 @@
 {
   "name": "@quilted/quilt",
+  "description": "The main entry point for Quilt apps: one package that gathers Quilt’s small, focused Preact libraries for routing, HTML, data fetching, localization and more.",
   "type": "module",
   "version": "0.10.5",
   "repository": {

@@ -1,5 +1,6 @@
 {
   "name": "@quilted/workers",
+  "description": "Small helpers for creating web workers from modules in your app, with typed function calls powered by @quilted/threads.",
   "type": "module",
   "version": "0.5.1",
   "repository": {

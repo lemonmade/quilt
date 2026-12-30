@@ -1,6 +1,6 @@
 {
   "name": "@quilted/preact-signals",
-  "description": "Utilities for working with Preact signals.",
+  "description": "Everything from @preact/signals, plus a few small hooks that make fast, fine-grained signal state easier to use in Preact components.",
   "type": "module",
   "license": "MIT",
   "publishConfig": {
