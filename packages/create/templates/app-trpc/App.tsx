@@ -42,6 +42,7 @@ export function App({context}: AppProps) {
       <QuiltFrameworkContext
         navigation={context.navigation}
         localization={context.localization}
+        async={{cache: context.asyncCache}}
       >
         <trpc.Provider client={context.trpc} queryClient={context.queryClient}>
           <ReactQueryContext client={context.queryClient}>

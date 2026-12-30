@@ -3,6 +3,7 @@ import {QueryClient} from '@tanstack/react-query';
 
 import {Navigation} from '@quilted/quilt/navigation';
 import {Localization, parseAcceptLanguageHeader} from '@quilted/quilt/localize';
+import {AsyncActionCache} from '@quilted/quilt/async';
 
 import {appRouter} from '../trpc.ts';
 import type {AppContext} from './types.ts';
@@ -10,6 +11,7 @@ import type {AppContext} from './types.ts';
 export class ServerAppContext implements AppContext {
   readonly navigation: Navigation;
   readonly localization: Localization;
+  readonly asyncCache = new AsyncActionCache();
   readonly trpc: AppContext['trpc'];
   readonly queryClient: QueryClient;
 
