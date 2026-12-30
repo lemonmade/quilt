@@ -1,5 +1,6 @@
 import type {Navigation} from '@quilted/quilt/navigation';
 import type {Localization} from '@quilted/quilt/localize';
+import type {AsyncActionCache} from '@quilted/quilt/async';
 
 /**
  * The shared context for this application. Values in this object are
@@ -21,4 +22,11 @@ export interface AppContext {
    * locale and formatting utilities for numbers, dates, currencies, and more.
    */
   readonly localization: Localization;
+
+  /**
+   * The cache for async actions (like `useAsync()` calls). Results resolved
+   * during server rendering are serialized into the page and restored into
+   * this cache in the browser, so they don’t run again on hydration.
+   */
+  readonly asyncCache: AsyncActionCache;
 }

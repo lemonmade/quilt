@@ -7,6 +7,22 @@ import {
 } from '../translation.ts';
 
 describe('Localization', () => {
+  describe('direction', () => {
+    it.each(['ar', 'ar-EG', 'he-IL', 'fa_IR', 'ur-PK', 'uz-AF', 'pa-Arab'])(
+      'is rtl for %s',
+      (locale) => {
+        expect(new Localization(locale).direction).toBe('rtl');
+      },
+    );
+
+    it.each(['en', 'en-US', 'fr-CA', 'uz', 'uz-UZ', 'ur-Latn', 'arn'])(
+      'is ltr for %s',
+      (locale) => {
+        expect(new Localization(locale).direction).toBe('ltr');
+      },
+    );
+  });
+
   describe('translate()', () => {
     it('translates a top-level key', () => {
       const localization = new Localization('en', {

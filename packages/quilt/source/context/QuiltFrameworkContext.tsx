@@ -45,8 +45,10 @@ export interface QuiltFrameworkContextProps {
     /** Default render options for async components. */
     components?: Pick<AsyncComponentProps<any>, 'render'>;
     /**
-     * Whether to serialize the cache for client-side hydration.
-     * Defaults to `true` when a cache is provided.
+     * Whether to serialize the cache on the server, and restore it in the
+     * browser, so that async actions resolved during server rendering are
+     * not re-run during hydration. Defaults to `true` when a cache is provided.
+     * The top-level `serialize` prop being `false` also disables this.
      */
     serialize?: boolean;
   };
@@ -94,7 +96,7 @@ export function QuiltFrameworkContext({
 }: QuiltFrameworkContextProps) {
   const parentContext = useContext(QuiltFrameworkContextPreact);
 
-  const asyncValue = useAsyncContext(asyncProp);
+  const asyncValue = useAsyncContext(asyncProp, {serialize});
 
   const memoizedValue = useMemo(
     () =>
@@ -149,11 +151,14 @@ export function QuiltFrameworkContext({
   );
 }
 
-function useAsyncContext({
-  cache: asyncCache,
-  components: asyncComponents,
-  serialize: asyncSerialize = true,
-}: NonNullable<QuiltFrameworkContextProps['async']> = {}): AsyncContext {
+function useAsyncContext(
+  {
+    cache: asyncCache,
+    components: asyncComponents,
+    serialize: asyncSerialize = true,
+  }: NonNullable<QuiltFrameworkContextProps['async']> = {},
+  {serialize = true}: {serialize?: boolean} = {},
+): AsyncContext {
   // Hydration signal: starts false on the server, flips to true after
   // the first client-side render. Stable across re-renders via useRef.
   const hydratedSignal = useMemo(() => signal(false), []);
@@ -164,13 +169,17 @@ function useAsyncContext({
     }, []);
   }
 
-  if (typeof document !== 'object') {
-    // Serialize the async action cache for server-side rendering.
-    useAsyncActionCacheSerialization(asyncSerialize ? asyncCache : undefined, {
+  // On the server, this registers the async action cache to be serialized into
+  // the HTML response. In the browser, it restores that serialization into the
+  // cache, so that async actions resolved during server rendering are not
+  // re-run during hydration.
+  useAsyncActionCacheSerialization(
+    serialize && asyncSerialize ? asyncCache : undefined,
+    {
       name: 'quilt:async',
       optional: true,
-    });
-  }
+    },
+  );
 
   return useMemo(
     () =>

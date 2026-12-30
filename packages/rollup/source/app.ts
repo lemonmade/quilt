@@ -1236,7 +1236,7 @@ export function nodeAppServerRuntime({
         import app from ${JSON.stringify(MAGIC_MODULE_HONO)};
         import {serve} from '@quilted/quilt/hono/node';
 
-        const port = ${port ?? 'Number.parseInt(process.env.PORT, 10)'};
+        const port = ${port ?? 'process.env.PORT ? Number.parseInt(process.env.PORT, 10) : 3000'};
         const host = ${host ? JSON.stringify(host) : 'process.env.HOST'};
 
         serve({fetch: app.fetch, port, hostname: host});
@@ -1322,15 +1322,15 @@ export function magicModuleAppBrowserEntry({
     async source() {
       const reactRootFunction = hydrate ? 'hydrate' : 'render';
 
+      // Quilt's helpers wrap the app in the browser context (head
+      // management, cookies, serialized server data) that Quilt's hooks read.
       return multiline`
         import {jsx} from 'preact/jsx-runtime';
-        import {${reactRootFunction}} from 'preact';
+        import {${reactRootFunction}} from '@quilted/quilt/browser';
 
         import App from ${JSON.stringify(MAGIC_MODULE_APP_COMPONENT)};
 
-        const element = document.querySelector(${JSON.stringify(selector)});
-
-        ${reactRootFunction}(jsx(App), element);
+        ${reactRootFunction}(jsx(App), {element: ${JSON.stringify(selector)}});
       `;
     },
   });

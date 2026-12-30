@@ -21,6 +21,25 @@ export class ThreadBroadcastChannel<
   readonly channel: BroadcastChannel;
 
   /**
+   * Creates a thread wrapped around a `BroadcastChannel` object. This is equivalent to
+   * calling `new ThreadBroadcastChannel(channel, options)`, and is provided for consistency with
+   * the other thread classes.
+   *
+   * @example
+   * ```ts
+   * import {ThreadBroadcastChannel} from '@quilted/threads';
+   *
+   * const thread = ThreadBroadcastChannel.from(channel);
+   * ```
+   */
+  static from<Imports = Record<string, never>, Exports = Record<string, never>>(
+    channel: BroadcastChannel,
+    options?: ThreadOptions<Imports, Exports>,
+  ) {
+    return new ThreadBroadcastChannel<Imports, Exports>(channel, options);
+  }
+
+  /**
    * Starts a thread wrapped around a `BroadcastChannel` object, and returns the imports
    * of the thread.
    *

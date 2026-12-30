@@ -7,7 +7,7 @@
   "repository": {
     "type": "git",
     "url": "https://github.com/lemonmade/quilt.git",
-    "directory": "packages/graphql"
+    "directory": "packages/graphql-tools"
   },
   "publishConfig": {
     "access": "public",
@@ -52,7 +52,7 @@
   "typesVersions": {
     "*": {
       "typescript": [
-        "./build/typescript/typescript/index.d.ts"
+        "./build/typescript/typescript.d.ts"
       ],
       "rollup": [
         "./build/typescript/rollup-parts.d.ts"

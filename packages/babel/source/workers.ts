@@ -81,9 +81,9 @@ export default function workerBabelPlugin({
             continue;
           }
 
-          const binding = specifier.scope.getBinding(
-            specifier.node.imported.name,
-          );
+          // Look up the binding by its *local* name, so aliased imports
+          // (`import {createWorker as create} from '...'`) are processed too.
+          const binding = specifier.scope.getBinding(specifier.node.local.name);
 
           if (binding == null) {
             continue;
@@ -156,7 +156,7 @@ export default function workerBabelPlugin({
 
       if (noop) {
         firstArgument.replaceWith(noopBinding());
-        return;
+        continue;
       }
 
       const importId = callExpression.scope.generateUidIdentifier('worker');

@@ -12,8 +12,8 @@
     "lint": "prettier --check --cache .",
     "test": "vitest",
     "type-check": "tsc --build --pretty",
-    "typescript:run": "node --experimental-transform-types --conditions quilt:source",
-    "typescript:watch": "node --experimental-transform-types --watch --conditions quilt:source"
+    "typescript:run": "node --conditions quilt:source",
+    "typescript:watch": "node --watch --conditions quilt:source"
   },
   "devDependencies": {
     "@quilted/rollup": "^0.6.0",

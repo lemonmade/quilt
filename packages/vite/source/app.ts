@@ -177,7 +177,7 @@ export async function quiltApp({
   if (server?.format !== 'custom') {
     plugins.push(
       asVitePlugin({
-        ...magicModuleAppRequestRouter({entry: server?.entry}),
+        ...magicModuleAppRequestRouter({root, entry: server?.entry}),
         enforce: 'pre',
       }),
     );
@@ -190,7 +190,10 @@ export async function quiltApp({
           vite.middlewares.use(async (req, res, next) => {
             try {
               const [serverEntry, {handleRequest}] = await Promise.all([
-                sourceEntryForAppServer({entry: server?.entry}),
+                sourceEntryForAppServer({
+                  root,
+                  entry: server?.entry,
+                }),
                 import('@quilted/hono/node'),
               ]);
 

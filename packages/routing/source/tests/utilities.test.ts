@@ -1,6 +1,6 @@
 import {describe, it, expect} from 'vitest';
 
-import {resolveURL} from '../utilities.ts';
+import {resolveURL, testMatch} from '../utilities.ts';
 
 describe('resolveURL', () => {
   describe('string form', () => {
@@ -145,6 +145,20 @@ describe('resolveURL', () => {
       expect(result.search).toBe('');
     });
 
+    it('serializes a search object with separators and encoding', () => {
+      const result = resolveURL(
+        {path: '/search', search: {x: '1', y: '2', q: 'a&b=c d', empty: ''}},
+        new URL('https://example.com/'),
+      );
+
+      expect(result.pathname).toBe('/search');
+      expect(result.searchParams.get('x')).toBe('1');
+      expect(result.searchParams.get('y')).toBe('2');
+      expect(result.searchParams.get('q')).toBe('a&b=c d');
+      expect(result.searchParams.has('empty')).toBe(false);
+      expect(result.search).toBe('?x=1&y=2&q=a%26b%3Dc+d');
+    });
+
     it('updates both path and search together', () => {
       const result = resolveURL(
         {path: '/new-page', search: '?key=value'},
@@ -192,5 +206,26 @@ describe('resolveURL', () => {
       expect(result.href).toBe('https://other.com/page?key=value');
       expect(result).not.toBe(input);
     });
+  });
+});
+
+describe('testMatch', () => {
+  it('matches when a function matcher returns true', () => {
+    const url = new URL('https://example.com/products/1');
+    const result = testMatch(url, (url) =>
+      url.pathname.startsWith('/products'),
+    );
+
+    expect(result).toStrictEqual({matched: 'products/1'});
+  });
+
+  it('does not match when a function matcher returns false', () => {
+    const url = new URL('https://example.com/products/1');
+
+    expect(testMatch(url, () => false)).toBeUndefined();
+  });
+
+  it('never matches `false`', () => {
+    expect(testMatch(new URL('https://example.com/'), false)).toBeUndefined();
   });
 });

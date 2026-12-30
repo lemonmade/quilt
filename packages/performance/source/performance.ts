@@ -14,9 +14,19 @@ export interface PerformanceInflightNavigation<
   readonly target: URL;
   readonly start: number;
   readonly metadata: Metadata;
+  /**
+   * Marks this navigation as completed, records it, and emits a `navigation`
+   * event. Calling `end()` or `cancel()` again after the navigation has
+   * finished does nothing, and returns the originally-recorded navigation.
+   */
   end(
     options?: PerformanceNavigationTimingOptions<Metadata>,
   ): PerformanceNavigation<Metadata>;
+  /**
+   * Marks this navigation as cancelled, records it, and emits a `navigation`
+   * event. Calling `end()` or `cancel()` again after the navigation has
+   * finished does nothing, and returns the originally-recorded navigation.
+   */
   cancel(
     options?: PerformanceNavigationTimingOptions<Metadata>,
   ): PerformanceNavigation<Metadata>;
@@ -65,6 +75,7 @@ export function createPerformance<Metadata = Record<string, unknown>>() {
     },
     start({at, target, metadata = {} as Metadata}) {
       const oldNavigation = currentNavigation;
+      let finishedNavigation: PerformanceNavigation<Metadata> | undefined;
 
       const inflightNavigation: PerformanceInflightNavigation<Metadata> = {
         index: navigationCount,
@@ -90,6 +101,10 @@ export function createPerformance<Metadata = Record<string, unknown>>() {
         status: PerformanceNavigation['status'],
         options?: PerformanceNavigationTimingOptions<Metadata>,
       ): PerformanceNavigation<Metadata> {
+        // Each navigation is only recorded once; subsequent calls to `end()`
+        // or `cancel()` return the navigation that was already recorded.
+        if (finishedNavigation) return finishedNavigation;
+
         const end = options?.at ?? now();
         const navigation: PerformanceNavigation<Metadata> = {
           index: inflightNavigation.index,
@@ -101,6 +116,8 @@ export function createPerformance<Metadata = Record<string, unknown>>() {
             ? {...inflightNavigation.metadata, ...options.metadata}
             : inflightNavigation.metadata,
         } as any;
+
+        finishedNavigation = navigation;
 
         Reflect.defineProperty(navigation, 'toJSON', {
           enumerable: false,

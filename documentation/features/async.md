@@ -253,21 +253,14 @@ function UserDetails() {
 }
 ```
 
-During server rendering, `QuiltFrameworkContext` serializes the results in the cache into the HTML document, under the name `quilt:async`. To use those results in the browser instead of fetching the data again, restore them into your browser’s cache with the `useAsyncActionCacheSerialization()` hook, before any component calls `useAsync()`:
+During server rendering, `QuiltFrameworkContext` serializes the results in the cache into the HTML document, under the name `quilt:async`. In the browser, it restores them into the cache you pass, so `useAsync()` uses the server’s results on hydration instead of fetching the data again. The app templates from `pnpm create @quilted` set this up for you, with the cache on the app context as `context.asyncCache`.
+
+To turn this off — for example, to serialize the cache yourself with the `useAsyncActionCacheSerialization()` hook — pass `serialize: false` in the `async` prop, or `serialize={false}` to `QuiltFrameworkContext` to turn off all of its serialization:
 
 ```tsx
-import {useMemo} from 'preact/hooks';
-import {
-  AsyncActionCache,
-  useAsyncActionCacheSerialization,
-} from '@quilted/quilt/async';
-
-export function App() {
-  const cache = useMemo(() => new AsyncActionCache(), []);
-  useAsyncActionCacheSerialization(cache, {name: 'quilt:async'});
-
-  // ...render `QuiltFrameworkContext` as above
-}
+<QuiltFrameworkContext async={{cache, serialize: false}}>
+  {/* ... */}
+</QuiltFrameworkContext>
 ```
 
 > [!WARNING]

@@ -2,8 +2,11 @@ import {AbortError, stripIndent, color, parseArguments} from '@quilted/cli-kit';
 
 import {printHelp} from './help.ts';
 import {prompt} from './shared.ts';
-
-const VALID_PROJECT_KINDS = new Set(['app', 'package', 'module', 'server']);
+import {
+  resolveProjectKind,
+  ACCEPTED_PROJECT_KINDS,
+  type ProjectKind,
+} from './kinds.ts';
 
 run().catch((error) => {
   if (AbortError.test(error)) return;
@@ -18,22 +21,28 @@ async function run() {
     {permissive: true},
   );
 
-  const firstArgument = permissiveArgs._[0]?.toLowerCase();
+  const firstArgument = permissiveArgs._[0];
 
-  if (
-    firstArgument != null &&
-    !firstArgument.startsWith('-') &&
-    !VALID_PROJECT_KINDS.has(firstArgument)
-  ) {
-    // TODO: show help with error message
+  let kind: ProjectKind | undefined =
+    firstArgument == null || firstArgument.startsWith('-')
+      ? undefined
+      : resolveProjectKind(firstArgument);
+
+  if (firstArgument != null && !firstArgument.startsWith('-') && !kind) {
+    console.error(
+      `${color.red(color.bold('Error:'))} unknown project kind ${color.bold(
+        JSON.stringify(firstArgument),
+      )}. Expected one of: ${ACCEPTED_PROJECT_KINDS.map((kind) =>
+        color.magenta(kind),
+      ).join(', ')}.`,
+    );
+    console.error();
+    printHelp({
+      packageManager: permissiveArgs['--package-manager']?.toLowerCase(),
+    });
     process.exitCode = 1;
     return;
   }
-
-  let kind =
-    firstArgument == null || !VALID_PROJECT_KINDS.has(firstArgument)
-      ? undefined
-      : firstArgument;
 
   const header = stripIndent`
       🧵 ${color.bold('quilt create')}
@@ -50,16 +59,16 @@ async function run() {
   }
 
   if (kind == null) {
-    kind = await prompt({
+    kind = (await prompt({
       type: 'select',
       message: 'What kind of project would you like to create?',
       choices: [
         {title: 'App', value: 'app'},
         {title: 'Module', value: 'module'},
         {title: 'Package', value: 'package'},
-        {title: 'Server', value: 'server'},
+        {title: 'Service', value: 'server'},
       ],
-    });
+    })) as ProjectKind;
   }
 
   switch (kind) {

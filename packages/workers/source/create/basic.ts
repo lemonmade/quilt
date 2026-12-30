@@ -22,7 +22,11 @@ export function createWorker(
 ): CustomWorkerConstructor {
   const resolvedWorkerModule = resolveWorkerModule(moduleResolver);
   const workerURL =
-    resolvedWorkerModule && getSameOriginWorkerUrl(resolvedWorkerModule.url);
+    resolvedWorkerModule &&
+    getSameOriginWorkerUrl(
+      resolvedWorkerModule.url,
+      resolvedWorkerModule.options,
+    );
 
   class Worker extends BaseWorker implements Disposable {
     readonly url = workerURL;
@@ -75,12 +79,30 @@ function resolveWorkerModule(moduleResolver: CustomWorkerModuleResolver<any>) {
   return undefined;
 }
 
-function getSameOriginWorkerUrl(url: URL) {
-  return typeof window === 'undefined' || url.origin === window.location.origin
-    ? url
-    : new URL(
-        URL.createObjectURL(
-          new Blob([`importScripts(${JSON.stringify(url.href)})`]),
-        ),
-      );
+/**
+ * Browsers refuse to construct a `Worker` from a cross-origin URL. To support
+ * assets served from another origin (like a CDN), we create a same-origin `blob:`
+ * URL whose only job is to load the real worker script. Classic workers load it
+ * with `importScripts()`, while module workers (where `importScripts()` throws)
+ * use a static `import` statement, so the real worker module is fully evaluated
+ * (and has attached its message listeners) before the worker receives messages.
+ * Note that the cross-origin module must be served with appropriate CORS headers.
+ */
+export function getSameOriginWorkerUrl(
+  url: URL,
+  options?: Pick<WorkerOptions, 'type'>,
+) {
+  if (typeof window === 'undefined' || url.origin === window.location.origin) {
+    return url;
+  }
+
+  const source = JSON.stringify(url.href);
+  const content =
+    options?.type === 'module'
+      ? `import ${source};`
+      : `importScripts(${source});`;
+
+  return new URL(
+    URL.createObjectURL(new Blob([content], {type: 'text/javascript'})),
+  );
 }

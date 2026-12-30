@@ -77,7 +77,7 @@ app.get('*', async (c) => {
         // In development, allow connections to local websockets for hot reloading.
         connectSources:
           Env.MODE === 'development'
-            ? ["'self'", `${isHttps ? 'ws' : 'wss'}://localhost:*`]
+            ? ["'self'", `${isHttps ? 'wss' : 'ws'}://localhost:*`]
             : undefined,
         // Includes `'unsafe-inline'` because CSS is often necessary in development,
         // and can be difficult to avoid in production.

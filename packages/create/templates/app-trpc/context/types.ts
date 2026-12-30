@@ -2,6 +2,7 @@ import type {TRPCClient} from '@trpc/client';
 import type {QueryClient} from '@tanstack/react-query';
 import type {Navigation} from '@quilted/quilt/navigation';
 import type {Localization} from '@quilted/quilt/localize';
+import type {AsyncActionCache} from '@quilted/quilt/async';
 
 import type {AppRouter} from '../trpc.ts';
 
@@ -21,6 +22,13 @@ export interface AppContext {
    * locale and formatting utilities for numbers, dates, currencies, and more.
    */
   readonly localization: Localization;
+
+  /**
+   * The cache for async actions (like `useAsync()` calls). Results resolved
+   * during server rendering are serialized into the page and restored into
+   * this cache in the browser, so they don’t run again on hydration.
+   */
+  readonly asyncCache: AsyncActionCache;
 
   /**
    * The tRPC client for this application, used to call tRPC procedures.

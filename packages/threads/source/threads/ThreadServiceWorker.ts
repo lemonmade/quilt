@@ -26,6 +26,25 @@ export class ThreadServiceWorker<
   readonly worker: ServiceWorker;
 
   /**
+   * Creates a thread wrapped around a `ServiceWorker` object. This is equivalent to
+   * calling `new ThreadServiceWorker(worker, options)`, and is provided for consistency with
+   * the other thread classes.
+   *
+   * @example
+   * ```ts
+   * import {ThreadServiceWorker} from '@quilted/threads';
+   *
+   * const thread = ThreadServiceWorker.from(worker);
+   * ```
+   */
+  static from<Imports = Record<string, never>, Exports = Record<string, never>>(
+    worker: ServiceWorker,
+    options?: ThreadOptions<Imports, Exports>,
+  ) {
+    return new ThreadServiceWorker<Imports, Exports>(worker, options);
+  }
+
+  /**
    * Starts a thread wrapped around a `ServiceWorker` object, providing the second
    * argument as the exports of the thread.
    *

@@ -99,6 +99,61 @@ const RTL_LOCALES = new Set([
   'yi',
 ]);
 
+// Scripts written right-to-left. When a locale includes an explicit script
+// subtag (e.g. `pa-Arab`, `az-Latn`), the script determines the direction.
+const RTL_SCRIPTS = new Set([
+  'Adlm',
+  'Arab',
+  'Hebr',
+  'Mand',
+  'Nkoo',
+  'Rohg',
+  'Samr',
+  'Syrc',
+  'Thaa',
+]);
+
+function getLocaleDirection(locale: string): 'ltr' | 'rtl' {
+  if (RTL_LOCALES.has(locale)) return 'rtl';
+
+  const {language, script, region} = parseLocale(locale);
+
+  if (script) return RTL_SCRIPTS.has(script) ? 'rtl' : 'ltr';
+
+  if (region && RTL_LOCALES.has(`${language}-${region}`)) return 'rtl';
+
+  return RTL_LOCALES.has(language) ? 'rtl' : 'ltr';
+}
+
+function parseLocale(locale: string): {
+  language: string;
+  script?: string;
+  region?: string;
+} {
+  if (typeof Intl !== 'undefined' && typeof Intl.Locale === 'function') {
+    try {
+      const {language, script, region} = new Intl.Locale(locale);
+      return {language, script, region};
+    } catch {
+      // Fall through to the manual parsing below for invalid tags.
+    }
+  }
+
+  const [language = '', ...subtags] = locale.split(/[-_]/);
+  let script: string | undefined;
+  let region: string | undefined;
+
+  for (const subtag of subtags) {
+    if (script == null && region == null && /^[a-z]{4}$/i.test(subtag)) {
+      script = subtag[0]!.toUpperCase() + subtag.slice(1).toLowerCase();
+    } else if (region == null && /^(?:[a-z]{2}|\d{3})$/i.test(subtag)) {
+      region = subtag.toUpperCase();
+    }
+  }
+
+  return {language: language.toLowerCase(), script, region};
+}
+
 /**
  * Encapsulates the active locale for an application and provides
  * locale-aware formatting utilities for numbers, currencies, and dates.
@@ -120,7 +175,10 @@ export class Localization implements LocalizedFormatting {
 
   /**
    * The text direction implied by the locale — `'ltr'` for most scripts,
-   * `'rtl'` for Arabic, Hebrew, and other right-to-left languages.
+   * `'rtl'` for Arabic, Hebrew, and other right-to-left languages. The
+   * direction is determined from the locale's language subtag (so `'ar-EG'`
+   * is `'rtl'`), or from its script subtag when one is present (so
+   * `'pa-Arab'` is `'rtl'`, and `'ur-Latn'` is `'ltr'`).
    */
   readonly direction: 'ltr' | 'rtl';
 
@@ -159,7 +217,7 @@ export class Localization implements LocalizedFormatting {
     {translations}: {translations?: TranslationDictionary} = {},
   ) {
     this.locale = locale;
-    this.direction = RTL_LOCALES.has(locale) ? 'rtl' : 'ltr';
+    this.direction = getLocaleDirection(locale);
     this.#translate = translations
       ? createTranslate(locale, translations)
       : undefined;

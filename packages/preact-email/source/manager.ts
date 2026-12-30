@@ -72,5 +72,6 @@ export class EmailManager {
     this.to = undefined;
     this.cc = undefined;
     this.bcc = undefined;
+    this.plainText = undefined;
   }
 }

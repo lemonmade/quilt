@@ -36,6 +36,7 @@ export function App({context}: AppProps) {
       <QuiltFrameworkContext
         navigation={context.navigation}
         localization={context.localization}
+        async={{cache: context.asyncCache}}
       >
         <Head />
         <Routes list={routes} context={context} />

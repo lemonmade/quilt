@@ -18,6 +18,21 @@ import {
 import {useGraphQLFetch} from './use-graphql-fetch.ts';
 import {useGraphQLCache} from './use-graphql-cache.ts';
 
+/**
+ * Creates a `GraphQLQuery` for the provided operation, and runs it whenever
+ * the component is mounted (or when its `variables` change).
+ *
+ * The `cache` option controls where the query is stored:
+ *
+ * - omitted: the `GraphQLCache` from context is used, if one is available.
+ * - `true`: the `GraphQLCache` from context is required (an error is thrown
+ *   if there is none).
+ * - `false`: no cache is used; a standalone `GraphQLQuery` is created.
+ * - a `GraphQLCache` instance: that cache is used instead of the one from context.
+ *
+ * The query is recreated when the operation, fetch function, cache, `key`
+ * (which defaults to the variables), or `tags` change.
+ */
 export function useGraphQLQuery<Data, Variables>(
   query: GraphQLAnyOperation<Data, Variables>,
   {
@@ -62,12 +77,16 @@ export function useGraphQLQuery<Data, Variables>(
   const cacheFromContext = useGraphQLCache({
     optional: explicitCache !== true,
   });
+  // - `cache: true` requires the cache from context.
+  // - `cache: false` disables caching for this query.
+  // - a `GraphQLCache` instance is used as-is, instead of the context cache.
+  // - omitted, the context cache is used if one exists.
   const cache =
     typeof explicitCache === 'boolean'
       ? explicitCache
         ? cacheFromContext
         : undefined
-      : cacheFromContext;
+      : (explicitCache ?? cacheFromContext);
 
   if (cache == null && Boolean(explicitCache)) {
     throw new Error('No cache provided for GraphQL query.');
@@ -102,6 +121,7 @@ export function useGraphQLQuery<Data, Variables>(
     fetch,
     cache,
     typeof resolvedKey === 'string' ? resolvedKey : JSON.stringify(resolvedKey),
+    tags == null ? undefined : JSON.stringify(tags),
   ]);
 
   useAsync(queryAction, {input: variables, active, signal, suspend});

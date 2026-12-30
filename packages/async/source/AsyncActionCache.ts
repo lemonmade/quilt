@@ -62,7 +62,13 @@ export class AsyncActionCache {
     {key: explicitKey, tags = EMPTY_ARRAY}: AsyncActionCacheCreateOptions = {},
   ) => {
     const {id, key} = this.#resolveKey(explicitKey);
-    Object.assign(action, {id, key, tags});
+    const existing = this.#cache.get(id);
+    Object.assign(action, {
+      id,
+      key,
+      tags,
+      watchers: existing?.watchers ?? (action as any).watchers ?? 0,
+    });
     this.#cache.set(id, action as AsyncActionCacheEntry<Action>);
     return action as AsyncActionCacheEntry<Action>;
   };
@@ -189,7 +195,7 @@ export class AsyncActionCache {
 
     const id = stringifyCacheKey(resolvedKey);
 
-    return {key, id};
+    return {key: resolvedKey, id};
   };
 }
 
@@ -202,7 +208,7 @@ function createCachePredicate(
 
   const {key, tags, status} = optionsOrPredicate;
 
-  const id = key ? stringifyCacheKey(key) : undefined;
+  const id = key != null ? stringifyCacheKey(key) : undefined;
   const statuses =
     status != null && typeof status === 'string' ? [status] : status;
 
@@ -211,8 +217,12 @@ function createCachePredicate(
       return false;
     }
 
-    if (tags != null && tags.length !== 0) {
-      return tags.every((tag) => entry.tags.includes(tag));
+    if (
+      tags != null &&
+      tags.length !== 0 &&
+      !tags.every((tag) => entry.tags.includes(tag))
+    ) {
+      return false;
     }
 
     if (statuses != null && !statuses.includes(entry.status)) {

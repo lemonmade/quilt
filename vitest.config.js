@@ -4,6 +4,9 @@ import {defineConfig} from 'vitest/config';
 // used to hold now live under `test.projects`.
 export default defineConfig({
   test: {
-    projects: ['packages/*/vite.config.{js,ts}'],
+    projects: [
+      'packages/*/vite.config.{js,ts}',
+      'integrations/*/vite.config.{js,ts}',
+    ],
   },
 });

@@ -41,18 +41,12 @@ export function sourceCode({
     envName: mode,
     configFile: false,
     babelrc: false,
+    // Babel applies presets last to first, so TypeScript is listed last: its
+    // syntax (like `constructor(readonly element: Element)` parameter
+    // properties) must be compiled away before `preset-env` rewrites classes
+    // for older browsers, or the TypeScript-only syntax survives into the
+    // output.
     presets: [
-      require.resolve('@babel/preset-typescript'),
-      [
-        require.resolve('@babel/preset-react'),
-        {
-          runtime: 'automatic',
-          importSource: typeof react === 'string' ? react : 'preact',
-          development: mode === 'development',
-          // Allow namespace props, except in “real” React, where they cause issues.
-          throwIfNamespace: react === 'react',
-        },
-      ],
       [
         require.resolve('@babel/preset-env'),
         {
@@ -65,6 +59,17 @@ export function sourceCode({
           // ignoreBrowserslistConfig: targets != null,
         } satisfies import('@babel/preset-env').Options,
       ],
+      [
+        require.resolve('@babel/preset-react'),
+        {
+          runtime: 'automatic',
+          importSource: typeof react === 'string' ? react : 'preact',
+          development: mode === 'development',
+          // Allow namespace props, except in “real” React, where they cause issues.
+          throwIfNamespace: react === 'react',
+        },
+      ],
+      require.resolve('@babel/preset-typescript'),
     ],
     plugins: [
       [

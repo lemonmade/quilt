@@ -1,3 +1,5 @@
+import * as path from 'node:path';
+
 import {
   multiline,
   MAGIC_MODULE_HONO,
@@ -5,11 +7,24 @@ import {
   type ServerRuntime,
 } from '@quilted/rollup';
 
+const PUBLIC_DIRECTORY = './build/public';
+
+/**
+ * Creates a Quilt server runtime for Cloudflare Workers. The resulting
+ * server build bundles all of its dependencies (Workers can’t load
+ * modules from `node_modules` at runtime), except for the `cloudflare:*`
+ * modules provided by the Workers runtime and Node.js built-ins (which
+ * can be provided by the `nodejs_compat` compatibility flag).
+ */
 export function cloudflareWorkers() {
   return {
     output: {
       bundle: {
-        exclude: ['cloudflare:workers'],
+        builtins: false,
+        dependencies: true,
+        devDependencies: true,
+        peerDependencies: true,
+        exclude: [/^cloudflare:/],
       },
     },
     resolve: {
@@ -23,6 +38,12 @@ export function cloudflareWorkers() {
   } satisfies ServerRuntime;
 }
 
+/**
+ * Creates a Quilt app runtime for Cloudflare Workers. Browser assets are
+ * written to `build/public` (relative to the project root), alongside a
+ * `_headers` file that sets long-lived caching headers for hashed assets.
+ * The server is built with the {@link cloudflareWorkers} runtime.
+ */
 export function cloudflareWorkersApp({
   assets,
 }: {
@@ -32,17 +53,14 @@ export function cloudflareWorkersApp({
 } = {}) {
   return {
     assets: {
-      directory: ({baseURL}) =>
-        baseURL.startsWith('/')
-          ? `./build/public/${baseURL.slice(1)}`
-          : `./build/public/assets`,
+      directory: assetsDirectory,
     },
     server: cloudflareWorkers(),
     browser: {
       rollup(_, {assets: {baseURL}}) {
         return {
           name: '@quilted/cloudflare/rollup/headers',
-          async writeBundle() {
+          async writeBundle(outputOptions) {
             const {writeFile, mkdir} = await import('node:fs/promises');
 
             const headers = assets?.headers ?? defaultHeaders({baseURL});
@@ -59,13 +77,43 @@ export function cloudflareWorkersApp({
                 })
                 .join('\n') + '\n';
 
-            await mkdir('./build/public', {recursive: true});
-            await writeFile('./build/public/_headers', content);
+            // The assets are written to a subdirectory of the public directory
+            // (based on the `baseURL`). Rollup gives us the absolute assets
+            // directory, so we walk back up to the public directory from there,
+            // which keeps the output relative to the project root rather than
+            // the current working directory.
+            const publicDirectory = resolvePublicDirectory(
+              outputOptions.dir ?? path.resolve(assetsDirectory({baseURL})),
+              {baseURL},
+            );
+
+            await mkdir(publicDirectory, {recursive: true});
+            await writeFile(path.join(publicDirectory, '_headers'), content);
           },
         };
       },
     },
   } satisfies AppRuntime;
+}
+
+function assetsDirectory({baseURL}: {baseURL: string}) {
+  return baseURL.startsWith('/')
+    ? `${PUBLIC_DIRECTORY}/${baseURL.slice(1)}`
+    : `${PUBLIC_DIRECTORY}/assets`;
+}
+
+/**
+ * Given the absolute directory assets were written to, returns the absolute
+ * path to the Cloudflare public directory that contains it.
+ */
+function resolvePublicDirectory(
+  assetsOutputDirectory: string,
+  {baseURL}: {baseURL: string},
+) {
+  return path.resolve(
+    assetsOutputDirectory,
+    path.relative(assetsDirectory({baseURL}), PUBLIC_DIRECTORY) || '.',
+  );
 }
 
 function defaultHeaders({

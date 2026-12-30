@@ -304,10 +304,10 @@ export function nodeServerRuntime({
 
         import {serve} from '@quilted/quilt/hono/node';
 
-        const port = ${port ?? 'Number.parseInt(process.env.PORT, 10)'};
+        const port = ${port ?? 'process.env.PORT ? Number.parseInt(process.env.PORT, 10) : 3000'};
         const host = ${host ? JSON.stringify(host) : 'process.env.HOST'};
 
-        const server = serve(app);
+        const server = serve({fetch: app.fetch, port, hostname: host});
 
         process.on('SIGINT', () => {
           server.close();

@@ -117,6 +117,11 @@ export class CacheControlHeader {
   }
 
   readonly private: boolean;
+  /**
+   * Whether caching is allowed for this response. This is only `false` when
+   * the `cache: false` option was explicitly passed, in which case the header
+   * includes `no-store`.
+   */
   readonly cache: boolean;
   readonly immutable: boolean;
   readonly maxAge?: number;
@@ -125,11 +130,14 @@ export class CacheControlHeader {
 
   constructor({
     private: isPrivate = false,
-    cache = false,
+    cache: cacheOption,
     immutable = false,
     maxAge = immutable ? 31536000 : undefined,
     revalidate = false,
   }: CacheControlHeaderOptions) {
+    // Only an explicit `cache: false` disables caching (and adds `no-store`).
+    const cache = cacheOption !== false;
+
     this.private = isPrivate;
     this.cache = cache;
     this.immutable = immutable;
@@ -144,7 +152,7 @@ export class CacheControlHeader {
       headerValue = `${headerValue}, ${value}`;
     };
 
-    if (cache === false) {
+    if (!cache) {
       appendToHeader('no-store');
     }
 
@@ -1024,7 +1032,7 @@ export class StrictTransportSecurityHeader {
     this.includeSubDomains = includeSubDomains;
     this.preload = preload;
 
-    let headerValue = String(maxAge);
+    let headerValue = `max-age=${maxAge}`;
 
     if (includeSubDomains) headerValue += `; includeSubDomains`;
     if (preload) headerValue += `; preload`;

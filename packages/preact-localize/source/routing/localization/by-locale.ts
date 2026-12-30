@@ -35,7 +35,7 @@ export function createRouteLocalization({
 
     for (const [locale, target] of sortedLocaleMap) {
       if (target.startsWith('/')) {
-        if (pathname.startsWith(target)) return locale;
+        if (pathMatchesTarget(pathname, target)) return locale;
       } else {
         if (hostname === target) return locale;
       }
@@ -54,15 +54,53 @@ export function createRouteLocalization({
       const fromTarget =
         fromLocale == null ? '/' : (localeMap.get(fromLocale) ?? '/');
 
-      toUrl.pathname = normalizePath(
-        toUrl.pathname.replace(fromTarget, target),
-      );
+      const normalizedFromTarget = normalizePath(fromTarget);
+      const pathname = normalizePath(toUrl.pathname);
+
+      // `fromLocale` was derived from this URL, so its prefix (if any) is
+      // guaranteed to match on a path-segment boundary; strip it and join the
+      // remainder onto the new locale’s prefix.
+      const remainder =
+        normalizedFromTarget === '/'
+          ? pathname
+          : pathname.slice(normalizedFromTarget.length);
+
+      toUrl.pathname = joinPath(target, remainder);
     } else {
       toUrl.hostname = target;
     }
 
     return toUrl;
   }
+}
+
+/**
+ * Checks whether `pathname` falls under the `target` path prefix, matching
+ * only on a path-segment boundary (so `/fr` matches `/fr` and `/fr/about`,
+ * but not `/fresh`).
+ */
+function pathMatchesTarget(pathname: string, target: string) {
+  const normalizedTarget = normalizePath(target.toLowerCase());
+
+  if (normalizedTarget === '/') return true;
+
+  return (
+    pathname === normalizedTarget || pathname.startsWith(`${normalizedTarget}/`)
+  );
+}
+
+function joinPath(prefix: string, remainder: string) {
+  const normalizedPrefix = normalizePath(prefix);
+  const normalizedRemainder =
+    remainder === '' || remainder === '/'
+      ? ''
+      : remainder.startsWith('/')
+        ? remainder
+        : `/${remainder}`;
+
+  if (normalizedPrefix === '/') return normalizePath(normalizedRemainder);
+
+  return normalizePath(`${normalizedPrefix}${normalizedRemainder}`);
 }
 
 function normalizePath(path: string) {

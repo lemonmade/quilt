@@ -155,3 +155,50 @@ describe('AsyncActionCache', () => {
     });
   });
 });
+
+describe('AsyncActionCache filtering', () => {
+  async function createCache() {
+    const cache = new AsyncActionCache();
+    await cache.run(async () => 'a', {key: 'a', tags: ['user']});
+    cache.create(() => new AsyncAction(async () => 'b'), {
+      key: 'b',
+      tags: ['user'],
+    });
+    await cache.run(async () => 'c', {key: 'c', tags: ['post']});
+    return cache;
+  }
+
+  it('applies both tags and status when filtering', async () => {
+    const cache = await createCache();
+
+    expect(
+      cache.filter({tags: ['user'], status: 'resolved'}).map(({id}) => id),
+    ).toStrictEqual(['a']);
+    expect(cache.find({tags: ['user'], status: 'pending'})?.id).toBe('b');
+    expect(cache.find({tags: ['post'], status: 'pending'})).toBeUndefined();
+  });
+
+  it('applies both tags and status when deleting', async () => {
+    const cache = await createCache();
+
+    cache.delete({tags: ['user'], status: 'resolved'});
+
+    expect([...cache.keys()]).toStrictEqual(['b', 'c']);
+  });
+
+  it('exposes the generated key for entries without an explicit key', () => {
+    const cache = new AsyncActionCache();
+    const entry = cache.create(() => new AsyncAction(async () => 'value'));
+
+    expect(entry.key).toBe(entry.id);
+    expect(entry.key).toMatch(/^_anonymous:/);
+    expect(cache.get(entry.key)).toBe(entry);
+  });
+
+  it('initializes watchers for entries added with put()', () => {
+    const cache = new AsyncActionCache();
+    const entry = cache.put(new AsyncAction(async () => 'value'), {key: 'a'});
+
+    expect(entry.watchers).toBe(0);
+  });
+});

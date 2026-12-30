@@ -53,7 +53,6 @@ export async function renderEmail(
           />
         </html>,
       ),
-    plainText: state.plainText,
   };
 }
 

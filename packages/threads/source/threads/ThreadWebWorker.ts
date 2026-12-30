@@ -32,6 +32,10 @@ export class ThreadWebWorker<
 > extends Thread<Imports, Exports> {
   readonly worker: Worker;
 
+  /**
+   * Creates a thread wrapped around a `Worker` object. This is equivalent to
+   * calling `new ThreadWebWorker(worker, options)`.
+   */
   static from<Imports = Record<string, never>, Exports = Record<string, never>>(
     worker: Worker,
     options?: ThreadOptions<Imports, Exports>,

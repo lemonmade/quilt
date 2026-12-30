@@ -24,7 +24,7 @@ interface Options {
  */
 export function useThemeColor(
   color: string | ReadonlySignal<string>,
-  {prefersColorScheme}: Options,
+  {prefersColorScheme}: Options = {},
 ) {
   useBrowserEffect(
     (browser) => {

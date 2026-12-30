@@ -35,6 +35,25 @@ export class ThreadMessagePort<
   readonly port: MessagePort;
 
   /**
+   * Creates a thread wrapped around a `MessagePort` object. This is equivalent to
+   * calling `new ThreadMessagePort(port, options)`, and is provided for consistency with
+   * the other thread classes.
+   *
+   * @example
+   * ```ts
+   * import {ThreadMessagePort} from '@quilted/threads';
+   *
+   * const thread = ThreadMessagePort.from(port);
+   * ```
+   */
+  static from<Imports = Record<string, never>, Exports = Record<string, never>>(
+    port: MessagePort,
+    options?: ThreadOptions<Imports, Exports>,
+  ) {
+    return new ThreadMessagePort<Imports, Exports>(port, options);
+  }
+
+  /**
    * Starts a thread wrapped around a `MessagePort` object, and returns the imports
    * of the thread.
    *

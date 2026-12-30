@@ -29,8 +29,6 @@ export function createOptionalContext<T>(
 
   Object.assign(Context, {
     use({optional = false}: {optional?: boolean} = {}) {
-      resolvedWhenMissing;
-
       const value = useContext(Context) ?? undefined;
 
       if (!optional && value == null) {
