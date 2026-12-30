@@ -7,7 +7,7 @@
     "access": "public",
     "@quilted/registry": "https://registry.npmjs.org"
   },
-  "version": "0.2.8",
+  "version": "0.2.9",
   "engines": {
     "node": ">=18.0.0"
   },
@@ -61,9 +61,9 @@
     "build": "rollup --config ./rollup.config.js"
   },
   "dependencies": {
-    "@quilted/assets": "workspace:^0.1.11",
+    "@quilted/assets": "workspace:^0.1.12",
     "@quilted/http": "workspace:^0.3.0",
-    "@quilted/signals": "workspace:^0.2.4",
+    "@quilted/signals": "workspace:^0.2.6",
     "js-cookie": "^3.0.8"
   },
   "peerDependencies": {},

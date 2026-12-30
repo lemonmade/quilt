@@ -2,7 +2,7 @@
   "name": "@quilted/preact-graphql",
   "description": "Lightweight Preact hooks for GraphQL queries and mutations, with signal-based results, suspense, caching and server rendering support.",
   "type": "module",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/lemonmade/quilt.git",
@@ -40,10 +40,10 @@
     "build": "rollup --config configuration/rollup.config.js"
   },
   "dependencies": {
-    "@quilted/graphql": "workspace:^3.5.0",
-    "@quilted/preact-async": "workspace:^0.1.25",
-    "@quilted/preact-context": "workspace:^0.1.6",
-    "@quilted/preact-signals": "workspace:^0.1.6",
+    "@quilted/graphql": "workspace:^3.5.1",
+    "@quilted/preact-async": "workspace:^0.1.27",
+    "@quilted/preact-context": "workspace:^0.1.7",
+    "@quilted/preact-signals": "workspace:^0.1.8",
     "@quilted/useful-types": "workspace:^2.0.0"
   },
   "peerDependencies": {

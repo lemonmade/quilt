@@ -1,5 +1,12 @@
 # @quilted/graphql
 
+## 3.5.1
+
+### Patch Changes
+
+- Updated dependencies [[`c2331ae`](https://github.com/lemonmade/quilt/commit/c2331aef2022b385c21022fddb5cb053d013ac7a)]:
+  - @quilted/async@0.4.24
+
 ## 3.5.0
 
 ### Minor Changes

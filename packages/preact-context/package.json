@@ -2,7 +2,7 @@
   "name": "@quilted/preact-context",
   "description": "A tiny shared context for Preact apps: one QuiltContext object that every Quilt library extends, plus a helper for contexts that throw when missing.",
   "type": "module",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "license": "MIT",
   "engines": {
     "node": ">=14.0.0"

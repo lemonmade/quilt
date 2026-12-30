@@ -2,7 +2,7 @@
   "name": "@quilted/preact-async",
   "description": "Small Preact hooks and components for loading data and code asynchronously, with server rendering and hydration built in.",
   "type": "module",
-  "version": "0.1.26",
+  "version": "0.1.27",
   "repository": {
     "type": "git",
     "url": "https://github.com/lemonmade/quilt.git",
@@ -27,10 +27,10 @@
     "build": "rollup --config configuration/rollup.config.js"
   },
   "dependencies": {
-    "@quilted/async": "workspace:^0.4.21",
-    "@quilted/preact-browser": "workspace:^0.3.0",
-    "@quilted/preact-context": "workspace:^0.1.6",
-    "@quilted/preact-signals": "workspace:^0.1.7"
+    "@quilted/async": "workspace:^0.4.24",
+    "@quilted/preact-browser": "workspace:^0.3.1",
+    "@quilted/preact-context": "workspace:^0.1.7",
+    "@quilted/preact-signals": "workspace:^0.1.8"
   },
   "peerDependencies": {
     "preact": "^10.29.2"

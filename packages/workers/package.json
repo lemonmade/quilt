@@ -2,7 +2,7 @@
   "name": "@quilted/workers",
   "description": "Small helpers for creating web workers from modules in your app, with typed function calls powered by @quilted/threads.",
   "type": "module",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "repository": {
     "type": "git",
     "url": "https://github.com/lemonmade/quilt.git",
@@ -27,6 +27,6 @@
     "build": "rollup --config configuration/rollup.config.js"
   },
   "dependencies": {
-    "@quilted/threads": "workspace:^4.0.0"
+    "@quilted/threads": "workspace:^4.1.1"
   }
 }

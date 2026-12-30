@@ -2,7 +2,7 @@
   "name": "@quilted/preact-workers",
   "description": "Create web workers from Preact apps with a single function call, and call their functions like async methods, keeping heavy work off the main thread.",
   "type": "module",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -27,7 +27,7 @@
     "build": "rollup --config configuration/rollup.config.js"
   },
   "dependencies": {
-    "@quilted/workers": "workspace:^0.5.0"
+    "@quilted/workers": "workspace:^0.5.2"
   },
   "peerDependencies": {
     "preact": "^10.29.2"

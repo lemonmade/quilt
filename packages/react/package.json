@@ -2,7 +2,7 @@
   "name": "@quilted/react",
   "description": "Preact, published under the React name: a tiny alias package that lets libraries importing react run on Preact’s fast, small compatibility layer.",
   "type": "module",
-  "version": "19.0.1",
+  "version": "19.0.2",
   "repository": {
     "type": "git",
     "url": "https://github.com/lemonmade/quilt.git",

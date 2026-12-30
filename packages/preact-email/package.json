@@ -1,7 +1,7 @@
 {
   "name": "@quilted/preact-email",
   "type": "module",
-  "version": "0.1.11",
+  "version": "0.1.12",
   "description": "Write emails as Preact components, then render them to HTML, plain text and metadata (subject, sender, recipients) with one small function call.",
   "repository": {
     "type": "git",
@@ -41,8 +41,8 @@
   },
   "dependencies": {
     "preact-render-to-string": "^6.7.0",
-    "@quilted/preact-browser": "workspace:^0.3.0",
-    "@quilted/preact-context": "workspace:^0.1.6"
+    "@quilted/preact-browser": "workspace:^0.3.1",
+    "@quilted/preact-context": "workspace:^0.1.7"
   },
   "peerDependencies": {
     "preact": "^10.29.2"

@@ -2,7 +2,7 @@
   "name": "@quilted/graphql-tools",
   "description": "Development-time GraphQL tooling for Quilt: a fast CLI that generates TypeScript types for your .graphql files, and a Rollup plugin that imports them as small, minified operations.",
   "type": "module",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -75,7 +75,7 @@
     "@graphql-tools/graphql-file-loader": "^8.0.0",
     "@graphql-tools/json-file-loader": "^8.0.0",
     "@graphql-tools/load": "^8.0.0",
-    "@quilted/graphql": "workspace:^3.5.0",
+    "@quilted/graphql": "workspace:^3.5.1",
     "@quilted/useful-types": "workspace:^2.0.0",
     "arg": "^5.0.0",
     "chokidar": "^3.5.0",

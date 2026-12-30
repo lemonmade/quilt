@@ -2,7 +2,7 @@
   "name": "@quilted/preact-router",
   "description": "A small, fast router for Preact, built on the standard URL object, with route data loading, preloading and server rendering support.",
   "type": "module",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "repository": {
     "type": "git",
     "url": "https://github.com/lemonmade/quilt.git",
@@ -40,14 +40,14 @@
     "build": "rollup --config configuration/rollup.config.js"
   },
   "dependencies": {
-    "@quilted/async": "workspace:^0.4.21",
+    "@quilted/async": "workspace:^0.4.24",
     "@quilted/http": "workspace:^0.3.0",
-    "@quilted/preact-async": "workspace:^0.1.26",
-    "@quilted/preact-browser": "workspace:^0.3.0",
-    "@quilted/preact-context": "workspace:^0.1.6",
-    "@quilted/preact-performance": "workspace:^0.1.4",
-    "@quilted/routing": "workspace:^0.4.4",
-    "@quilted/signals": "workspace:^0.2.5"
+    "@quilted/preact-async": "workspace:^0.1.27",
+    "@quilted/preact-browser": "workspace:^0.3.1",
+    "@quilted/preact-context": "workspace:^0.1.7",
+    "@quilted/preact-performance": "workspace:^0.1.5",
+    "@quilted/routing": "workspace:^0.4.6",
+    "@quilted/signals": "workspace:^0.2.6"
   },
   "peerDependencies": {
     "preact": "^10.29.2"

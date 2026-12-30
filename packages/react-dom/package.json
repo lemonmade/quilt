@@ -2,7 +2,7 @@
   "name": "@quilted/react-dom",
   "description": "Preact, published under the React DOM name: a tiny alias package that maps react-dom and its client, server and test-utils entries to Preact.",
   "type": "module",
-  "version": "19.0.3",
+  "version": "19.0.4",
   "license": "MIT",
   "engines": {
     "node": ">=14.0.0"

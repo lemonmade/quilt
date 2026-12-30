@@ -2,7 +2,7 @@
   "name": "@quilted/async",
   "description": "Small, signal-backed primitives for async work: run and cache async actions, lazy-load modules, and carry results from the server to the browser.",
   "type": "module",
-  "version": "0.4.23",
+  "version": "0.4.24",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -27,9 +27,9 @@
     "build": "rollup --config configuration/rollup.config.js"
   },
   "dependencies": {
-    "@quilted/assets": "workspace:^0.1.0",
+    "@quilted/assets": "workspace:^0.1.12",
     "@quilted/events": "workspace:^2.0.0",
-    "@quilted/signals": "workspace:^0.2.2",
+    "@quilted/signals": "workspace:^0.2.6",
     "@types/web": "^0.0.59"
   }
 }

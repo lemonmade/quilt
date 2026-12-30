@@ -171,13 +171,13 @@ importers:
   packages/async:
     dependencies:
       '@quilted/assets':
-        specifier: workspace:^0.1.0
+        specifier: workspace:^0.1.12
         version: link:../assets
       '@quilted/events':
         specifier: workspace:^2.0.0
         version: link:../events
       '@quilted/signals':
-        specifier: workspace:^0.2.2
+        specifier: workspace:^0.2.6
         version: link:../signals
       '@types/web':
         specifier: ^0.0.59
@@ -211,13 +211,13 @@ importers:
   packages/browser:
     dependencies:
       '@quilted/assets':
-        specifier: workspace:^0.1.11
+        specifier: workspace:^0.1.12
         version: link:../assets
       '@quilted/http':
         specifier: workspace:^0.3.0
         version: link:../http
       '@quilted/signals':
-        specifier: workspace:^0.2.4
+        specifier: workspace:^0.2.6
         version: link:../signals
       js-cookie:
         specifier: ^3.0.8
@@ -515,7 +515,7 @@ importers:
         specifier: ^8.0.0
         version: 8.0.0(graphql@16.14.2)
       '@quilted/graphql':
-        specifier: workspace:^3.5.0
+        specifier: workspace:^3.5.1
         version: link:../graphql
       '@quilted/useful-types':
         specifier: workspace:^2.0.0
@@ -570,7 +570,7 @@ importers:
         specifier: workspace:^0.3.0
         version: link:../http
       '@quilted/routing':
-        specifier: workspace:^0.4.0
+        specifier: workspace:^0.4.6
         version: link:../routing
       hono:
         specifier: 4.13.0
@@ -596,16 +596,16 @@ importers:
   packages/preact-async:
     dependencies:
       '@quilted/async':
-        specifier: workspace:^0.4.21
+        specifier: workspace:^0.4.24
         version: link:../async
       '@quilted/preact-browser':
-        specifier: workspace:^0.3.0
+        specifier: workspace:^0.3.1
         version: link:../preact-browser
       '@quilted/preact-context':
-        specifier: workspace:^0.1.6
+        specifier: workspace:^0.1.7
         version: link:../preact-context
       '@quilted/preact-signals':
-        specifier: workspace:^0.1.7
+        specifier: workspace:^0.1.8
         version: link:../preact-signals
     devDependencies:
       preact:
@@ -615,19 +615,19 @@ importers:
   packages/preact-browser:
     dependencies:
       '@quilted/assets':
-        specifier: workspace:^0.1.11
+        specifier: workspace:^0.1.12
         version: link:../assets
       '@quilted/browser':
-        specifier: workspace:^0.2.8
+        specifier: workspace:^0.2.9
         version: link:../browser
       '@quilted/http':
         specifier: workspace:^0.3.0
         version: link:../http
       '@quilted/preact-context':
-        specifier: workspace:^0.1.6
+        specifier: workspace:^0.1.7
         version: link:../preact-context
       '@quilted/signals':
-        specifier: workspace:^0.2.5
+        specifier: workspace:^0.2.6
         version: link:../signals
       preact-render-to-string:
         specifier: 6.7.0
@@ -646,10 +646,10 @@ importers:
   packages/preact-email:
     dependencies:
       '@quilted/preact-browser':
-        specifier: workspace:^0.3.0
+        specifier: workspace:^0.3.1
         version: link:../preact-browser
       '@quilted/preact-context':
-        specifier: workspace:^0.1.6
+        specifier: workspace:^0.1.7
         version: link:../preact-context
       preact-render-to-string:
         specifier: 6.7.0
@@ -662,16 +662,16 @@ importers:
   packages/preact-graphql:
     dependencies:
       '@quilted/graphql':
-        specifier: workspace:^3.5.0
+        specifier: workspace:^3.5.1
         version: link:../graphql
       '@quilted/preact-async':
-        specifier: workspace:^0.1.25
+        specifier: workspace:^0.1.27
         version: link:../preact-async
       '@quilted/preact-context':
-        specifier: workspace:^0.1.6
+        specifier: workspace:^0.1.7
         version: link:../preact-context
       '@quilted/preact-signals':
-        specifier: workspace:^0.1.6
+        specifier: workspace:^0.1.8
         version: link:../preact-signals
       '@quilted/useful-types':
         specifier: workspace:^2.0.0
@@ -687,19 +687,19 @@ importers:
   packages/preact-localize:
     dependencies:
       '@quilted/localize':
-        specifier: workspace:^0.2.3
+        specifier: workspace:^0.2.6
         version: link:../localize
       '@quilted/preact-browser':
-        specifier: workspace:^0.3.0
+        specifier: workspace:^0.3.1
         version: link:../preact-browser
       '@quilted/preact-context':
-        specifier: workspace:^0.1.6
+        specifier: workspace:^0.1.7
         version: link:../preact-context
       '@quilted/preact-router':
-        specifier: workspace:^0.6.3
+        specifier: workspace:^0.6.4
         version: link:../preact-router
       '@quilted/signals':
-        specifier: workspace:^0.2.5
+        specifier: workspace:^0.2.6
         version: link:../signals
       preact:
         specifier: 10.29.2
@@ -708,10 +708,10 @@ importers:
   packages/preact-performance:
     dependencies:
       '@quilted/performance':
-        specifier: workspace:^0.2.1
+        specifier: workspace:^0.2.2
         version: link:../performance
       '@quilted/preact-context':
-        specifier: workspace:^0.1.6
+        specifier: workspace:^0.1.7
         version: link:../preact-context
     devDependencies:
       preact:
@@ -721,28 +721,28 @@ importers:
   packages/preact-router:
     dependencies:
       '@quilted/async':
-        specifier: workspace:^0.4.21
+        specifier: workspace:^0.4.24
         version: link:../async
       '@quilted/http':
         specifier: workspace:^0.3.0
         version: link:../http
       '@quilted/preact-async':
-        specifier: workspace:^0.1.26
+        specifier: workspace:^0.1.27
         version: link:../preact-async
       '@quilted/preact-browser':
-        specifier: workspace:^0.3.0
+        specifier: workspace:^0.3.1
         version: link:../preact-browser
       '@quilted/preact-context':
-        specifier: workspace:^0.1.6
+        specifier: workspace:^0.1.7
         version: link:../preact-context
       '@quilted/preact-performance':
-        specifier: workspace:^0.1.4
+        specifier: workspace:^0.1.5
         version: link:../preact-performance
       '@quilted/routing':
-        specifier: workspace:^0.4.4
+        specifier: workspace:^0.4.6
         version: link:../routing
       '@quilted/signals':
-        specifier: workspace:^0.2.5
+        specifier: workspace:^0.2.6
         version: link:../signals
     devDependencies:
       '@quilted/preact-signals':
@@ -761,7 +761,7 @@ importers:
         specifier: ^2.9.0
         version: 2.9.1(preact@10.29.2)
       '@quilted/signals':
-        specifier: workspace:^0.2.5
+        specifier: workspace:^0.2.6
         version: link:../signals
     devDependencies:
       preact:
@@ -784,7 +784,7 @@ importers:
   packages/preact-workers:
     dependencies:
       '@quilted/workers':
-        specifier: workspace:^0.5.0
+        specifier: workspace:^0.5.2
         version: link:../workers
     devDependencies:
       preact:
@@ -796,61 +796,61 @@ importers:
   packages/quilt:
     dependencies:
       '@quilted/assets':
-        specifier: workspace:^0.1.11
+        specifier: workspace:^0.1.12
         version: link:../assets
       '@quilted/async':
-        specifier: workspace:^0.4.23
+        specifier: workspace:^0.4.24
         version: link:../async
       '@quilted/events':
         specifier: workspace:^2.1.5
         version: link:../events
       '@quilted/graphql':
-        specifier: workspace:^3.5.0
+        specifier: workspace:^3.5.1
         version: link:../graphql
       '@quilted/hono':
-        specifier: workspace:^0.2.1
+        specifier: workspace:^0.2.3
         version: link:../hono
       '@quilted/preact-async':
-        specifier: workspace:^0.1.26
+        specifier: workspace:^0.1.27
         version: link:../preact-async
       '@quilted/preact-browser':
-        specifier: workspace:^0.3.0
+        specifier: workspace:^0.3.1
         version: link:../preact-browser
       '@quilted/preact-context':
-        specifier: workspace:^0.1.6
+        specifier: workspace:^0.1.7
         version: link:../preact-context
       '@quilted/preact-graphql':
-        specifier: workspace:^0.2.2
+        specifier: workspace:^0.2.3
         version: link:../preact-graphql
       '@quilted/preact-localize':
-        specifier: workspace:^0.4.9
+        specifier: workspace:^0.4.10
         version: link:../preact-localize
       '@quilted/preact-performance':
-        specifier: workspace:^0.1.4
+        specifier: workspace:^0.1.5
         version: link:../preact-performance
       '@quilted/preact-router':
-        specifier: workspace:^0.6.3
+        specifier: workspace:^0.6.4
         version: link:../preact-router
       '@quilted/preact-signals':
-        specifier: workspace:^0.1.7
+        specifier: workspace:^0.1.8
         version: link:../preact-signals
       '@quilted/preact-testing':
-        specifier: workspace:^0.1.10
+        specifier: workspace:^0.1.11
         version: link:../preact-testing
       '@quilted/preact-workers':
-        specifier: workspace:^0.2.3
+        specifier: workspace:^0.2.4
         version: link:../preact-workers
       '@quilted/react':
-        specifier: workspace:^19.0.1
+        specifier: workspace:^19.0.2
         version: link:../react
       '@quilted/react-dom':
-        specifier: workspace:^19.0.3
+        specifier: workspace:^19.0.4
         version: link:../react-dom
       '@quilted/signals':
-        specifier: workspace:^0.2.5
+        specifier: workspace:^0.2.6
         version: link:../signals
       '@quilted/threads':
-        specifier: workspace:^4.0.3
+        specifier: workspace:^4.1.1
         version: link:../threads
       graphql:
         specifier: ^16.14.0 || ^17.0.0
@@ -902,7 +902,7 @@ importers:
   packages/react-testing:
     dependencies:
       '@quilted/preact-testing':
-        specifier: workspace:^0.1.10
+        specifier: workspace:^0.1.11
         version: link:../preact-testing
       jest-matcher-utils:
         specifier: ^27.0.0
@@ -954,13 +954,13 @@ importers:
         specifier: ^5.6.0
         version: 5.6.39
       '@quilted/assets':
-        specifier: workspace:^0.1.10
+        specifier: workspace:^0.1.12
         version: link:../assets
       '@quilted/babel':
-        specifier: workspace:^0.2.4
+        specifier: workspace:^0.2.5
         version: link:../babel
       '@quilted/graphql':
-        specifier: workspace:^3.5.0
+        specifier: workspace:^3.5.1
         version: link:../graphql
       '@rollup/plugin-alias':
         specifier: ^5.1.0
@@ -1070,13 +1070,13 @@ importers:
         specifier: ^3.0.0
         version: 3.0.1(preact@10.29.2)(vite@8.0.16(@types/node@25.9.3)(esbuild@0.28.2)(yaml@2.9.0))
       '@quilted/babel':
-        specifier: workspace:^0.2.4
+        specifier: workspace:^0.2.5
         version: link:../babel
       '@quilted/hono':
-        specifier: workspace:^0.2.2
+        specifier: workspace:^0.2.3
         version: link:../hono
       '@quilted/rollup':
-        specifier: workspace:^0.6.1
+        specifier: workspace:^0.6.2
         version: link:../rollup
     devDependencies:
       '@types/babel__core':
@@ -1095,7 +1095,7 @@ importers:
   packages/workers:
     dependencies:
       '@quilted/threads':
-        specifier: workspace:^4.0.0
+        specifier: workspace:^4.1.1
         version: link:../threads
 
   sites/docs:

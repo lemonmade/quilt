@@ -2,7 +2,7 @@
   "name": "@quilted/prettier",
   "description": "The shared Prettier configuration for Quilt projects: single quotes, trailing commas, no bracket spacing, and parentheses around every arrow function argument.",
   "type": "commonjs",
-  "version": "0.2.11",
+  "version": "0.2.12",
   "repository": {
     "type": "git",
     "url": "https://github.com/lemonmade/quilt.git",

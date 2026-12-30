@@ -2,7 +2,7 @@
   "name": "@quilted/babel",
   "description": "Small Babel plugins that prepare Quilt’s async modules and web workers for bundling, so each lazy import or worker gets its own output file.",
   "type": "module",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "repository": {
     "type": "git",
     "url": "https://github.com/lemonmade/quilt.git",
