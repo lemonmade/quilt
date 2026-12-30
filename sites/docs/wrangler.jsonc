@@ -10,5 +10,8 @@
     "not_found_handling": "none",
     "run_worker_first": false,
   },
+  // Served from the free `quilt-docs.<account>.workers.dev` address for now.
+  // Deployed from CI on every push to main (.github/workflows/deploy.yml).
+  "workers_dev": true,
   "observability": {"enabled": true},
 }
