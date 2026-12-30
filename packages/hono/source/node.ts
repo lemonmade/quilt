@@ -11,12 +11,28 @@ import {
 
 export {serve, serveStatic};
 
+const REQUEST_LISTENERS = new WeakMap<
+  Hono,
+  ReturnType<typeof getRequestListener>
+>();
+
+/**
+ * Handles a Node.js `IncomingMessage` with the provided Hono app, writing the
+ * response to the `ServerResponse`. The Node request listener for each app is
+ * created once and reused for subsequent requests.
+ */
 export async function handleRequest(
   app: Hono,
   incomingMessage: IncomingMessage,
   serverResponse: ServerResponse,
 ) {
-  const listener = getRequestListener(app.fetch);
+  let listener = REQUEST_LISTENERS.get(app);
+
+  if (listener == null) {
+    listener = getRequestListener(app.fetch);
+    REQUEST_LISTENERS.set(app, listener);
+  }
+
   await listener(incomingMessage, serverResponse);
 }
 

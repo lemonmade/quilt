@@ -6,8 +6,12 @@ import {
   type CreateTRPCClientOptions,
   type TRPCLink,
 } from '@trpc/client';
-import {transformResult} from '@trpc/server/unstable-core-do-not-import';
 
+/**
+ * Creates an untyped tRPC client that calls procedures on the provided
+ * router directly, in the same process, without going over the network.
+ * Any additional `links` you provide run before the direct link.
+ */
 export function createDirectClient<Router extends AnyTRPCRouter>(
   router: Router,
   {links = [] as any}: Partial<CreateTRPCClientOptions<Router>> = {},
@@ -17,6 +21,13 @@ export function createDirectClient<Router extends AnyTRPCRouter>(
   });
 }
 
+/**
+ * A tRPC link that resolves operations by calling procedures on the provided
+ * router directly. Because the result never crosses a network boundary, the
+ * router’s data transformer is not applied in either direction: inputs are
+ * passed to procedures as-is, and procedure results are returned to the
+ * client as-is.
+ */
 export function directLink<Router extends AnyTRPCRouter>(
   router: Router,
 ): TRPCLink<Router> {
@@ -34,23 +45,12 @@ export function directLink<Router extends AnyTRPCRouter>(
         });
 
         result
-          .then((result) => {
-            const transformed = transformResult(
-              {result: {data: result, type: 'data'}},
-              router._def._config.transformer.output,
-            );
-
-            if (!transformed.ok) {
-              observer.error(
-                TRPCClientError.from(transformed.error, {
-                  // meta: res.meta,
-                }),
-              );
-              return;
-            }
+          .then((data) => {
+            // The result was never serialized with the router’s transformer
+            // (it didn’t go over the network), so we must not run the
+            // transformer’s deserialization on it either.
             observer.next({
-              // context: res.meta,
-              result: transformed.result,
+              result: {type: 'data', data},
             });
             observer.complete();
           })

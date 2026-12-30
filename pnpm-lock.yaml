@@ -566,12 +566,6 @@ importers:
       '@hono/node-server':
         specifier: 2.1.0
         version: 2.1.0(hono@4.13.0)
-      '@quilted/http':
-        specifier: workspace:^0.3.0
-        version: link:../http
-      '@quilted/routing':
-        specifier: workspace:^0.4.0
-        version: link:../routing
       hono:
         specifier: 4.13.0
         version: 4.13.0

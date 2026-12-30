@@ -37,8 +37,8 @@
   },
   "dependencies": {},
   "peerDependencies": {
-    "@trpc/client": "^10.0.0 || ^11.0.0",
-    "@trpc/server": "^10.0.0 || ^11.0.0"
+    "@trpc/client": "^11.0.0",
+    "@trpc/server": "^11.0.0"
   },
   "peerDependenciesMeta": {
     "@trpc/client": {
